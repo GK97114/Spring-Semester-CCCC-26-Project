@@ -1,8 +1,8 @@
 import express from "express";
-import pool from "../db.js";
+import pool from "../../db.js";
 import { v4 as uuidv4 } from "uuid";
-import { requireUser } from "../middleware/auth.js";
-import { validateMealInput } from "../utils/validMealsInput.js";
+import { requireUser } from "../../shared/middleware/auth.js";
+import { validateMealInput } from "./validMealsInput.js";
 
 const router = express.Router();
 

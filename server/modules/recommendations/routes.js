@@ -1,9 +1,9 @@
 // Goal: Recommend meals based on user meal history and cuisine preferences
 
 import express from "express";
-import pool from "../db.js";
-import { requireUser } from "../middleware/auth.js";
-import { CUISINES_MASTER_LIST } from "../utils/cuisinesMasterList.js";
+import pool from "../../db.js";
+import { requireUser } from "../../shared/middleware/auth.js";
+import { CUISINES_MASTER_LIST } from "./cuisinesMasterList.js";
 
 const router = express.Router();
 
@@ -38,7 +38,7 @@ router.get("/", requireUser, async (req, res) => {
 
             // If no other users exist, fall back to master list
             if (popularResult.rows.length === 0) {
-                const { CUISINES_MASTER_LIST } = await import("../utils/cuisinesMasterList.js");
+                const { CUISINES_MASTER_LIST } = await import("./cuisinesMasterList.js");
                 const fallback = Object.values(CUISINES_MASTER_LIST).slice(0, 3);
                 return res.json({
                     recommendations: fallback.map(cuisine => ({

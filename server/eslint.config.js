@@ -6,6 +6,14 @@ export default [
         plugins: {
             import: importPlugin,
         },
+        settings: {
+            "import/resolver": {
+                node: {
+                    exportsCategory: "conditions",
+                    conditions: ["node", "import", "default"],
+                },
+            },
+        },
         rules: {
             "import/no-unresolved": "error",
         },

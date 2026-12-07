@@ -5,9 +5,9 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-import userRoutes from "./routes/users.js";
-import recommendationRoutes from "./routes/recommendations.js";
-import mealRoutes from "./routes/meals.js";
+import userRoutes from "./modules/identity/routes.js";
+import recommendationRoutes from "./modules/recommendations/routes.js";
+import mealRoutes from "./modules/meals/routes.js";
 
 const app = express();
 
