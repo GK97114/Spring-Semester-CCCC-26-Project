@@ -14,14 +14,29 @@ export function listRecentMeals(userId) {
     return getRecentMealsForUser(userId);
 }
 
+/**
+ * Get recommendation history for a user.
+ * @param {string} userId The ID of the user whose history is requested.
+ * @returns {Promise<Array<{meal_name: string, cuisine: string}>>}
+ */
 export function getMealHistoryForRecommendations(userId) {
     return fetchMealHistoryForRecommendations(userId);
 }
 
+/**
+ * Get popular cuisines from other users' meals.
+ * @param {string} userId The ID of the user to exclude.
+ * @returns {Promise<Array<{cuisine: string}>>}
+ */
 export function getPopularCuisinesExcludingUser(userId) {
     return fetchPopularCuisinesExcludingUser(userId);
 }
 
+/**
+ * Get popular meal names outside the specified cuisine.
+ * @param {string} cuisine The cuisine to exclude.
+ * @returns {Promise<Array<{meal_name: string}>>}
+ */
 export function getPopularMealNamesOutsideCuisine(cuisine) {
     return fetchPopularMealNamesOutsideCuisine(cuisine);
 }

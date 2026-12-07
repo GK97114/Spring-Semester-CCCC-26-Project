@@ -3,21 +3,15 @@
 import express from "express";
 import { requireUser } from "../../shared/middleware/auth.js";
 import { CUISINES_MASTER_LIST } from "./cuisinesMasterList.js";
-import {
-    getMealHistoryForRecommendations,
-    getPopularCuisinesExcludingUser,
-    getPopularMealNamesOutsideCuisine,
-} from "../meals/index.js";
+import { getRecommendationReadModel } from "./read-model.js";
 
 const router = express.Router();
 
 router.get("/", requireUser, async (req, res) => {
     try {
         // Inputs
-        const userId = req.userId;    // Get userId from request object (set by requireUser middleware)
-
-        // Get Recent meals from last 7 to 14 days
-        const recentMeals = await getMealHistoryForRecommendations(userId);
+        const { recentMeals, popularCuisines, popularMealNames } =
+            await getRecommendationReadModel(req.userId);
 
         // Handle edge cases and default to popular cuisines for less than 7 days of meals
         const uniqueCuisines = new Set(recentMeals.map(meal => meal.cuisine));
@@ -25,8 +19,6 @@ router.get("/", requireUser, async (req, res) => {
 
         // Recommend the most popular cuisines from the table if user has less than 5 meals
         if (notEnoughMeals) {
-            const popularCuisines = await getPopularCuisinesExcludingUser(userId);
-
             // If no other users exist, fall back to master list
             if (popularCuisines.length === 0) {
                 const { CUISINES_MASTER_LIST } = await import("./cuisinesMasterList.js");
@@ -40,8 +32,8 @@ router.get("/", requireUser, async (req, res) => {
             }
 
             return res.json({
-                recommendations: popularCuisines.map(row => ({
-                    cuisine: row.cuisine,
+                recommendations: popularCuisines.map(cuisine => ({
+                    cuisine,
                     reason: "Trending with other users!"
                 }))
             });
@@ -50,8 +42,7 @@ router.get("/", requireUser, async (req, res) => {
         // Recommend popular meals that do not include the user's current same cuisine if all meals are the same cuisine
         if (uniqueCuisines.size === 1) {
             const userCuisine = recentMeals[0].cuisine;
-            const popularMealNames = await getPopularMealNamesOutsideCuisine(userCuisine);
-            return res.json({ recommendations: popularMealNames.map(row => row.meal_name) });
+            return res.json({ recommendations: popularMealNames });
         };
 
         // count cuisine types

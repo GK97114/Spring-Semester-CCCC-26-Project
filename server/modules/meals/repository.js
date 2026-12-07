@@ -18,9 +18,9 @@ export async function getRecentMealsForUser(userId) {
 }
 
 /**
- * Get the meal history for recommendations for the specified user.
- * @param {string} userId The ID of the user for whom to fetch meal history.
- * @returns {Promise<Array>} The meal history for recommendations for the specified user.
+ * Get recent meal names and cuisines used to generate recommendations.
+ * @param {string} userId The ID of the user whose history is requested.
+ * @returns {Promise<Array<{meal_name: string, cuisine: string}>>}
  */
 export async function getMealHistoryForRecommendations(userId) {
     const result = await pool.query(
@@ -34,16 +34,16 @@ export async function getMealHistoryForRecommendations(userId) {
 }
 
 /**
- * Get the list of popular cuisines excluding the specified user's meals.
+ * Get the most popular cuisines from meals belonging to other users.
  * @param {string} userId The ID of the user to exclude.
- * @returns {Promise<Array>} The list of popular cuisines excluding the specified user's meals.
+ * @returns {Promise<Array<{cuisine: string}>>}
  */
 export async function getPopularCuisinesExcludingUser(userId) {
     const result = await pool.query(
-        `SELECT cuisine, COUNT(*) as count FROM meals
+        `SELECT cuisine FROM meals
         WHERE user_id != $1
         GROUP BY cuisine
-        ORDER BY count DESC
+        ORDER BY COUNT(*) DESC
         LIMIT 3`,
         [userId]
     );
@@ -52,9 +52,9 @@ export async function getPopularCuisinesExcludingUser(userId) {
 }
 
 /**
- * Get the list of popular meal names outside the specified cuisine.
+ * Get popular meal names outside the specified cuisine.
  * @param {string} cuisine The cuisine to exclude.
- * @returns {Promise<Array>} The list of popular meal names outside the specified cuisine.
+ * @returns {Promise<Array<{meal_name: string}>>}
  */
 export async function getPopularMealNamesOutsideCuisine(cuisine) {
     const result = await pool.query(

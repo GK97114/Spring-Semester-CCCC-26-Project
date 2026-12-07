@@ -200,7 +200,7 @@ What's For Dinner? - Spring 2026 Project/
 - [ ] Keep one Express app, one database, and the same API endpoints
 
 ### Phase 11: Recommendation Read Model and Stale-Read Resilience
-- [ ] Define the recommendation read model with only the meal-history and popularity data the recommendation logic needs.
+- [x] Define the recommendation read model with only the meal-history and popularity data the recommendation logic needs.
 - [ ] Keep the projection and read interface inside the Recommendations module; keep Meals as the source-data owner.
 - [ ] Decide whether the projection must remain available during a PostgreSQL outage; use storage independent of the primary database only if that requirement justifies the added infrastructure.
 - [ ] Choose a refresh strategy that can recover after interruptions, including an initial rebuild and a way to catch up or refresh missed changes.
