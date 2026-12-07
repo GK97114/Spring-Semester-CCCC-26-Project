@@ -16,7 +16,6 @@ describe("recommendations service", () => {
         getRecommendationReadModel.mockResolvedValue({
             recentMeals: [{ mealName: "Pizza", cuisine: "Italian" }],
             popularCuisines: ["Thai", "Indian"],
-            popularMealNames: [],
         });
 
         await expect(getRecommendations("user-1")).resolves.toEqual([
@@ -30,7 +29,6 @@ describe("recommendations service", () => {
         getRecommendationReadModel.mockResolvedValue({
             recentMeals: [],
             popularCuisines: [],
-            popularMealNames: [],
         });
 
         await expect(getRecommendations("user-1")).resolves.toEqual([
@@ -40,20 +38,41 @@ describe("recommendations service", () => {
         ]);
     });
 
-    it("returns popular meal names when all recent meals share one cuisine", async () => {
+    it("returns popular alternative cuisines when all recent meals share one cuisine", async () => {
+        getRecommendationReadModel.mockResolvedValue({
+            recentMeals: Array.from({ length: 5 }, (_, index) => ({
+                mealName: `Meal ${index + 1}`,
+                cuisine: "Italian",
+            })),
+            popularCuisines: ["Thai", "Sushi"],
+        });
+
+        await expect(getRecommendations("user-1")).resolves.toEqual([
+            {
+                cuisine: "Thai",
+                reason: "Popular with other users outside your recent cuisine.",
+            },
+            {
+                cuisine: "Sushi",
+                reason: "Popular with other users outside your recent cuisine.",
+            },
+        ]);
+    });
+
+    it("falls back to cuisines other than the user's recent cuisine when no popularity data exists", async () => {
         getRecommendationReadModel.mockResolvedValue({
             recentMeals: Array.from({ length: 5 }, (_, index) => ({
                 mealName: `Meal ${index + 1}`,
                 cuisine: "Italian",
             })),
             popularCuisines: [],
-            popularMealNames: ["Tacos", "Sushi"],
         });
 
-        await expect(getRecommendations("user-1")).resolves.toEqual([
-            "Tacos",
-            "Sushi",
-        ]);
+        const recommendations = await getRecommendations("user-1");
+
+        expect(recommendations).toHaveLength(3);
+        expect(recommendations.every(item => item.cuisine !== "italian")).toBe(true);
+        expect(recommendations.every(item => item.reason === "A different cuisine to try!")).toBe(true);
     });
 
     it("weights varied meal history and returns cuisine recommendations with reasons", async () => {
@@ -66,7 +85,6 @@ describe("recommendations service", () => {
                 { mealName: "Pad Thai", cuisine: "Thai" },
             ],
             popularCuisines: [],
-            popularMealNames: [],
         });
 
         const recommendations = await getRecommendations("user-1");

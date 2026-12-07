@@ -48,16 +48,8 @@ function RecommendationDisplay() {
                         <li key={index} className="rec-item">
                             <div className="rec-number">{index + 1}</div>
                             <div>
-                                {typeof rec === "string" ? (
-                                    <p className="rec-cuisine">{rec}</p>
-                                ) : (
-                                    <>
-                                        <p className="rec-cuisine">{rec.cuisine}</p>
-                                        {rec.reason && (
-                                            <p className="rec-reason">{rec.reason}</p>
-                                        )}
-                                    </>
-                                )}
+                                <p className="rec-cuisine">{rec.cuisine}</p>
+                                <p className="rec-reason">{rec.reason}</p>
                             </div>
                         </li>
                     ))}

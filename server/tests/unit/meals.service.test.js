@@ -4,7 +4,7 @@ vi.mock("../../modules/meals/repository.js", () => ({
     deleteMealForUser: vi.fn(),
     getMealHistoryForRecommendations: vi.fn(),
     getPopularCuisinesExcludingUser: vi.fn(),
-    getPopularMealNamesOutsideCuisine: vi.fn(),
+    getPopularCuisinesOutsideUserCuisine: vi.fn(),
     getRecentMealsForUser: vi.fn(),
     insertMeal: vi.fn(),
     updateMealForUser: vi.fn(),

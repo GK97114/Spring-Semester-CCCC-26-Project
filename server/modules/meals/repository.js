@@ -55,18 +55,22 @@ export async function getPopularCuisinesExcludingUser(userId) {
 }
 
 /**
- * Get popular meal names outside the specified cuisine.
- * @param {string} cuisine The cuisine to exclude.
- * @returns {Promise<Array<{meal_name: string}>>}
+ * Get popular cuisines from other users, excluding the user's recent cuisine.
+ * @param {string} userId The ID of the user to exclude.
+ * @param {string|null} cuisine The cuisine to exclude.
+ * @returns {Promise<Array<{cuisine: string}>>}
  */
-export async function getPopularMealNamesOutsideCuisine(cuisine) {
+export async function getPopularCuisinesOutsideUserCuisine(userId, cuisine) {
     const result = await pool.query(
-        `SELECT meal_name FROM meals
-        WHERE cuisine != $1
-        GROUP BY meal_name
-        ORDER BY COUNT(*) DESC
+        `SELECT MIN(BTRIM(cuisine)) AS cuisine FROM meals
+        WHERE user_id <> $1
+        AND cuisine IS NOT NULL
+        AND BTRIM(cuisine) <> ''
+        AND ($2::text IS NULL OR LOWER(BTRIM(cuisine)) <> LOWER(BTRIM($2::text)))
+        GROUP BY LOWER(BTRIM(cuisine))
+        ORDER BY COUNT(*) DESC, LOWER(BTRIM(cuisine)) ASC
         LIMIT 3`,
-        [cuisine]
+        [userId, cuisine]
     );
 
     return result.rows;

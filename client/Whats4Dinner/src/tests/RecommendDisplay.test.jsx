@@ -52,31 +52,6 @@ describe("RecommendationDisplay — loading state", () => {
 });
 
 
-// ─── STRING RECOMMENDATIONS ───────────────────────────────────────────────────
-
-describe("RecommendationDisplay — string recommendations", () => {
-
-    it("renders plain string recommendations", async () => {
-        getRecommendations.mockResolvedValueOnce({
-            recommendations: ["Italian", "Mexican", "Japanese"]
-        });
-
-        render(<RecommendationDisplay />);
-
-        const user = userEvent.setup();
-
-        await user.click(screen.getByRole("button", { name: "✨ Get recommendations" }));
-
-        await waitFor(() => {
-            expect(screen.getByText("Italian")).toBeInTheDocument();
-            expect(screen.getByText("Mexican")).toBeInTheDocument();
-            expect(screen.getByText("Japanese")).toBeInTheDocument();
-        });
-    });
-
-});
-
-
 // ─── OBJECT RECOMMENDATIONS ───────────────────────────────────────────────────
 
 describe("RecommendationDisplay — object recommendations", () => {
@@ -99,22 +74,6 @@ describe("RecommendationDisplay — object recommendations", () => {
             expect(screen.getByText(/Italian/)).toBeInTheDocument();
             expect(screen.getByText(/You haven't tried this cuisine yet/)).toBeInTheDocument();
             expect(screen.getByText(/Mexican/)).toBeInTheDocument();
-        });
-    });
-
-    it("renders cuisine without reason if reason is absent", async () => {
-        getRecommendations.mockResolvedValueOnce({
-            recommendations: [{ cuisine: "Italian" }]
-        });
-
-        render(<RecommendationDisplay />);
-
-        const user = userEvent.setup();
-
-        await user.click(screen.getByRole("button", { name: "✨ Get recommendations" }));
-
-        await waitFor(() => {
-            expect(screen.getByText("Italian")).toBeInTheDocument();
         });
     });
 

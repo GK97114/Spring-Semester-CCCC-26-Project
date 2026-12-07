@@ -3,7 +3,7 @@ import {
     deleteMealForUser,
     getMealHistoryForRecommendations as fetchMealHistoryForRecommendations,
     getPopularCuisinesExcludingUser as fetchPopularCuisinesExcludingUser,
-    getPopularMealNamesOutsideCuisine as fetchPopularMealNamesOutsideCuisine,
+    getPopularCuisinesOutsideUserCuisine as fetchPopularCuisinesOutsideUserCuisine,
     getRecentMealsForUser,
     insertMeal,
     updateMealForUser,
@@ -33,12 +33,13 @@ export function getPopularCuisinesExcludingUser(userId) {
 }
 
 /**
- * Get popular meal names outside the specified cuisine.
- * @param {string} cuisine The cuisine to exclude.
- * @returns {Promise<Array<{meal_name: string}>>}
+ * Get popular cuisines from other users, excluding the user's recent cuisine.
+ * @param {string} userId The ID of the user to exclude.
+ * @param {string|null} cuisine The cuisine to exclude.
+ * @returns {Promise<Array<{cuisine: string}>>}
  */
-export function getPopularMealNamesOutsideCuisine(cuisine) {
-    return fetchPopularMealNamesOutsideCuisine(cuisine);
+export function getPopularCuisinesOutsideUserCuisine(userId, cuisine) {
+    return fetchPopularCuisinesOutsideUserCuisine(userId, cuisine);
 }
 
 /**

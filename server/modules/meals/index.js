@@ -1,5 +1,5 @@
 export {
     getMealHistoryForRecommendations,
     getPopularCuisinesExcludingUser,
-    getPopularMealNamesOutsideCuisine,
+    getPopularCuisinesOutsideUserCuisine,
 } from "./service.js";

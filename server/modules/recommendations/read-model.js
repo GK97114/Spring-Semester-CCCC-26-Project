@@ -1,11 +1,11 @@
 import {
     getMealHistoryForRecommendations,
     getPopularCuisinesExcludingUser,
-    getPopularMealNamesOutsideCuisine,
+    getPopularCuisinesOutsideUserCuisine,
 } from "../meals/index.js";
 import snapshotStore from "./snapshot-store.js";
 
-const SNAPSHOT_SCHEMA_VERSION = 1;
+const SNAPSHOT_SCHEMA_VERSION = 2;
 const MAX_SNAPSHOT_AGE_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -13,8 +13,7 @@ const MAX_SNAPSHOT_AGE_MS = 24 * 60 * 60 * 1000;
  * @param {string} userId The ID of the user to generate recommendations for.
  * @returns {Promise<{
  *   recentMeals: Array<{mealName: string, cuisine: string|null}>,
- *   popularCuisines: string[],
- *   popularMealNames: string[]
+ *   popularCuisines: string[]
  * }>}
  */
 export async function getRecommendationReadModel(userId) {
@@ -33,7 +32,7 @@ export async function getRecommendationReadModel(userId) {
 
         if (isUsableSnapshot(snapshot)) {
             console.warn("Serving a stale recommendation snapshot because the database is unavailable.");
-            return snapshot.readModel;
+            return normalizeSnapshotReadModel(snapshot);
         }
 
         throw databaseError;
@@ -57,7 +56,7 @@ export async function getRecommendationReadModel(userId) {
 /**
  * Load recommendation inputs from the Meals module.
  * @param {string} userId The ID of the user whose recommendation inputs are requested.
- * @returns {Promise<{recentMeals: Array<{mealName: string, cuisine: string|null}>, popularCuisines: string[], popularMealNames: string[]}>}
+ * @returns {Promise<{recentMeals: Array<{mealName: string, cuisine: string|null}>, popularCuisines: string[]}>}
  */
 async function loadRecommendationReadModelFromDatabase(userId) {
     const historyRows = await getMealHistoryForRecommendations(userId);
@@ -68,7 +67,6 @@ async function loadRecommendationReadModelFromDatabase(userId) {
     const readModel = {
         recentMeals,
         popularCuisines: [],
-        popularMealNames: [],
     };
 
     if (recentMeals.length < 5) {
@@ -76,8 +74,11 @@ async function loadRecommendationReadModelFromDatabase(userId) {
         readModel.popularCuisines = popularCuisines.map(({ cuisine }) => cuisine);
     } else if (new Set(recentMeals.map(({ cuisine }) => cuisine)).size === 1) {
         const cuisine = recentMeals[0].cuisine;
-        const popularMeals = await getPopularMealNamesOutsideCuisine(cuisine);
-        readModel.popularMealNames = popularMeals.map(({ meal_name }) => meal_name);
+        const popularCuisines = await getPopularCuisinesOutsideUserCuisine(
+            userId,
+            cuisine
+        );
+        readModel.popularCuisines = popularCuisines.map(({ cuisine }) => cuisine);
     }
 
     return readModel;
@@ -91,7 +92,7 @@ async function loadRecommendationReadModelFromDatabase(userId) {
 function isUsableSnapshot(snapshot) {
     if (
         !snapshot ||
-        snapshot.schemaVersion !== SNAPSHOT_SCHEMA_VERSION ||
+        ![1, SNAPSHOT_SCHEMA_VERSION].includes(snapshot.schemaVersion) ||
         typeof snapshot.generatedAt !== "string"
     ) {
         return false;
@@ -113,7 +114,22 @@ function isUsableSnapshot(snapshot) {
         ) &&
         Array.isArray(readModel.popularCuisines) &&
         readModel.popularCuisines.every(cuisine => typeof cuisine === "string") &&
-        Array.isArray(readModel.popularMealNames) &&
-        readModel.popularMealNames.every(mealName => typeof mealName === "string")
+        (
+            snapshot.schemaVersion !== 1 ||
+            (
+                Array.isArray(readModel.popularMealNames) &&
+                readModel.popularMealNames.every(mealName => typeof mealName === "string")
+            )
+        )
     );
+}
+
+/**
+ * Drop obsolete meal-name recommendations from a stored read-model snapshot.
+ * @param {Object} snapshot The validated snapshot to normalize.
+ * @returns {{recentMeals: Array<{mealName: string, cuisine: string|null}>, popularCuisines: string[]}}
+ */
+function normalizeSnapshotReadModel(snapshot) {
+    const { recentMeals, popularCuisines } = snapshot.readModel;
+    return { recentMeals, popularCuisines };
 }

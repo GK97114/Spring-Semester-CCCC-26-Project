@@ -113,7 +113,7 @@ describe("GET /api/recommendations — not enough meals", () => {
 
 describe("GET /api/recommendations — all same cuisine", () => {
 
-    it("returns meals from different cuisines when all recent meals are the same cuisine", async () => {
+    it("returns popular alternative cuisine objects when all recent meals share one cuisine", async () => {
         // First query: user has 5+ meals but all Italian
         pool.query.mockResolvedValueOnce({
             rows: [
@@ -124,12 +124,12 @@ describe("GET /api/recommendations — all same cuisine", () => {
                 { meal_name: "Gnocchi", cuisine: "Italian" }
             ]
         });
-        // Second query: popular meals that aren't Italian
+        // Second query: popular cuisines from other users, excluding Italian
         pool.query.mockResolvedValueOnce({
             rows: [
-                { meal_name: "Tacos" },
-                { meal_name: "Sushi" },
-                { meal_name: "Pad Thai" }
+                { cuisine: "Mexican" },
+                { cuisine: "Japanese" },
+                { cuisine: "Thai" }
             ]
         });
 
@@ -139,7 +139,27 @@ describe("GET /api/recommendations — all same cuisine", () => {
 
         expect(res.status).toBe(200);
         expect(res.body.recommendations).toHaveLength(3);
-        expect(res.body.recommendations).toContain("Tacos");
+        expect(res.body.recommendations).toEqual([
+            {
+                cuisine: "Mexican",
+                reason: "Popular with other users outside your recent cuisine.",
+            },
+            {
+                cuisine: "Japanese",
+                reason: "Popular with other users outside your recent cuisine.",
+            },
+            {
+                cuisine: "Thai",
+                reason: "Popular with other users outside your recent cuisine.",
+            },
+        ]);
+        expect(res.body.recommendations).not.toEqual(
+            expect.arrayContaining([expect.any(String)])
+        );
+
+        const [query, parameters] = pool.query.mock.calls[1];
+        expect(query).toMatch(/WHERE user_id <> \$1/);
+        expect(parameters).toEqual(["test-user-uuid", "Italian"]);
     });
 
 });

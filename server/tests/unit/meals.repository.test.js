@@ -7,6 +7,7 @@ vi.mock("../../db.js", () => ({
 import pool from "../../db.js";
 import {
     getMealHistoryForRecommendations,
+    getPopularCuisinesOutsideUserCuisine,
     getRecentMealsForUser,
 } from "../../modules/meals/repository.js";
 
@@ -29,5 +30,16 @@ describe("recent meal window", () => {
                 /eaten_on\s*>=\s*CURRENT_DATE\s*-\s*INTERVAL '14 days'/i
             );
         }
+    });
+
+    it("excludes the current user and cuisine from alternative-cuisine popularity", async () => {
+        await getPopularCuisinesOutsideUserCuisine("user-1", "Italian");
+
+        const [query, parameters] = pool.query.mock.calls[0];
+        expect(query).toMatch(/WHERE user_id <> \$1/);
+        expect(query).toMatch(
+            /LOWER\(BTRIM\(cuisine\)\) <> LOWER\(BTRIM\(\$2::text\)\)/
+        );
+        expect(parameters).toEqual(["user-1", "Italian"]);
     });
 });

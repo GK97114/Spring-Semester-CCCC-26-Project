@@ -4,11 +4,10 @@ import { getRecommendationReadModel } from "./read-model.js";
 /**
  * Generate recommendations for a user from the Recommendations read model.
  * @param {string} userId The ID of the user to generate recommendations for.
- * @returns {Promise<Array<string|{cuisine: string, reason: string}>>}
+ * @returns {Promise<Array<{cuisine: string, reason: string}>>}
  */
 export async function getRecommendations(userId) {
-    const { recentMeals, popularCuisines, popularMealNames } =
-        await getRecommendationReadModel(userId);
+    const { recentMeals, popularCuisines } = await getRecommendationReadModel(userId);
 
     const uniqueCuisines = new Set(recentMeals.map(meal => meal.cuisine));
     const notEnoughMeals = recentMeals.length < 5;
@@ -29,7 +28,17 @@ export async function getRecommendations(userId) {
     }
 
     if (uniqueCuisines.size === 1) {
-        return popularMealNames;
+        const userCuisine = recentMeals[0].cuisine;
+        const alternativeCuisines = popularCuisines.length > 0
+            ? popularCuisines
+            : Object.values(CUISINES_MASTER_LIST).filter(cuisine =>
+                cuisine.toLowerCase() !== (userCuisine || "").trim().toLowerCase()
+            ).slice(0, 3);
+        const reason = popularCuisines.length > 0
+            ? "Popular with other users outside your recent cuisine."
+            : "A different cuisine to try!";
+
+        return alternativeCuisines.map(cuisine => ({ cuisine, reason }));
     }
 
     const cuisineCounts = {};

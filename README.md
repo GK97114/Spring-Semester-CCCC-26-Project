@@ -237,10 +237,10 @@ What's For Dinner? - Spring 2026 Project/
 ### Phase 14: Correctness and API Contract Alignment — *~1.5–2 hours*
 - [x] Choose and apply one 14-day boundary rule to meal history and recommendation queries; test the boundary.
 - [x] Align the backend's missing-date default with the frontend's local-date behavior and document the chosen date semantics.
-- [ ] Resolve whether the single-cuisine recommendation path should recommend meals or cuisines; standardize its response shape and intended user-exclusion behavior across the API, UI, and tests.
+- [x] Resolve whether the single-cuisine recommendation path should recommend meals or cuisines; standardize its response shape and intended user-exclusion behavior across the API, UI, and tests.
 - [ ] Remove the unused `mealIds` argument from the frontend recommendation API helper and update its documentation.
 - [ ] Refresh this README's project tree, development-port details, and test commands to match the current repository and scripts.
-- [ ] Verify recommendation and meal API behavior with focused backend and frontend tests.
+- [x] Verify recommendation and meal API behavior with focused backend and frontend tests.
 
 ### Phase 15: In-Process Events and Recommendation Cache — *~2–3 hours*
 - [ ] Add a small domain event bus using Node's built-in `node:events` and define event names and payload shapes.
@@ -319,6 +319,7 @@ npm run dev      # Start dev server on port 3000
 
 ### Recommendations
 - `GET /api/recommendations` - Get cuisine recommendations based on history
+- Each item in `recommendations` has the shape `{ cuisine, reason }`.
 
 ---
 

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
     getMealHistoryForRecommendations,
     getPopularCuisinesExcludingUser,
-    getPopularMealNamesOutsideCuisine,
+    getPopularCuisinesOutsideUserCuisine,
 } from "../../modules/meals/index.js";
 import { getRecommendationReadModel } from "../../modules/recommendations/read-model.js";
 import snapshotStore from "../../modules/recommendations/snapshot-store.js";
@@ -10,7 +10,7 @@ import snapshotStore from "../../modules/recommendations/snapshot-store.js";
 vi.mock("../../modules/meals/index.js", () => ({
     getMealHistoryForRecommendations: vi.fn(),
     getPopularCuisinesExcludingUser: vi.fn(),
-    getPopularMealNamesOutsideCuisine: vi.fn(),
+    getPopularCuisinesOutsideUserCuisine: vi.fn(),
 }));
 
 vi.mock("../../modules/recommendations/snapshot-store.js", () => ({
@@ -43,14 +43,13 @@ describe("recommendation read model", () => {
                 { mealName: "Tacos", cuisine: "Mexican" },
             ],
             popularCuisines: ["Thai", "Indian"],
-            popularMealNames: [],
         });
         expect(getPopularCuisinesExcludingUser).toHaveBeenCalledWith("user-1");
-        expect(getPopularMealNamesOutsideCuisine).not.toHaveBeenCalled();
+        expect(getPopularCuisinesOutsideUserCuisine).not.toHaveBeenCalled();
         expect(snapshotStore.set).toHaveBeenCalledWith(
             "user-1",
             expect.objectContaining({
-                schemaVersion: 1,
+                schemaVersion: 2,
                 readModel: expect.objectContaining({
                     popularCuisines: ["Thai", "Indian"],
                 }),
@@ -58,23 +57,25 @@ describe("recommendation read model", () => {
         );
     });
 
-    it("loads popular meal names when all five or more recent meals share a cuisine", async () => {
+    it("loads other-user popular cuisines outside the recent cuisine when all recent meals share one", async () => {
         getMealHistoryForRecommendations.mockResolvedValue(
             Array.from({ length: 5 }, (_, index) => ({
                 meal_name: `Meal ${index + 1}`,
                 cuisine: "Italian",
             }))
         );
-        getPopularMealNamesOutsideCuisine.mockResolvedValue([
-            { meal_name: "Tacos" },
-            { meal_name: "Sushi" },
+        getPopularCuisinesOutsideUserCuisine.mockResolvedValue([
+            { cuisine: "Thai" },
+            { cuisine: "Mexican" },
         ]);
 
         const readModel = await getRecommendationReadModel("user-1");
 
-        expect(readModel.popularMealNames).toEqual(["Tacos", "Sushi"]);
-        expect(readModel.popularCuisines).toEqual([]);
-        expect(getPopularMealNamesOutsideCuisine).toHaveBeenCalledWith("Italian");
+        expect(readModel.popularCuisines).toEqual(["Thai", "Mexican"]);
+        expect(getPopularCuisinesOutsideUserCuisine).toHaveBeenCalledWith(
+            "user-1",
+            "Italian"
+        );
         expect(getPopularCuisinesExcludingUser).not.toHaveBeenCalled();
     });
 
@@ -90,9 +91,8 @@ describe("recommendation read model", () => {
         const readModel = await getRecommendationReadModel("user-1");
 
         expect(readModel.popularCuisines).toEqual([]);
-        expect(readModel.popularMealNames).toEqual([]);
         expect(getPopularCuisinesExcludingUser).not.toHaveBeenCalled();
-        expect(getPopularMealNamesOutsideCuisine).not.toHaveBeenCalled();
+        expect(getPopularCuisinesOutsideUserCuisine).not.toHaveBeenCalled();
     });
 
     it("serves a fresh stored snapshot when the database read fails", async () => {
@@ -100,11 +100,10 @@ describe("recommendation read model", () => {
         const readModel = {
             recentMeals: [{ mealName: "Pizza", cuisine: "Italian" }],
             popularCuisines: ["Thai"],
-            popularMealNames: [],
         };
         getMealHistoryForRecommendations.mockRejectedValue(databaseError);
         snapshotStore.get.mockResolvedValue({
-            schemaVersion: 1,
+            schemaVersion: 2,
             generatedAt: new Date().toISOString(),
             readModel,
         });
@@ -116,16 +115,37 @@ describe("recommendation read model", () => {
         warning.mockRestore();
     });
 
+    it("normalizes a valid legacy snapshot that contains meal-name recommendations", async () => {
+        const databaseError = new Error("Database unavailable");
+        const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+        getMealHistoryForRecommendations.mockRejectedValue(databaseError);
+        snapshotStore.get.mockResolvedValue({
+            schemaVersion: 1,
+            generatedAt: new Date().toISOString(),
+            readModel: {
+                recentMeals: [{ mealName: "Pizza", cuisine: "Italian" }],
+                popularCuisines: [],
+                popularMealNames: ["Tacos"],
+            },
+        });
+
+        await expect(getRecommendationReadModel("user-1")).resolves.toEqual({
+            recentMeals: [{ mealName: "Pizza", cuisine: "Italian" }],
+            popularCuisines: [],
+        });
+
+        warning.mockRestore();
+    });
+
     it("does not serve a snapshot older than 24 hours", async () => {
         const databaseError = new Error("Database unavailable");
         getMealHistoryForRecommendations.mockRejectedValue(databaseError);
         snapshotStore.get.mockResolvedValue({
-            schemaVersion: 1,
+            schemaVersion: 2,
             generatedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
             readModel: {
                 recentMeals: [],
                 popularCuisines: [],
-                popularMealNames: [],
             },
         });
 
