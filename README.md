@@ -45,20 +45,24 @@ What's For Dinner? - Spring 2026 Project/
     ├── package.json
     ├── package-lock.json
     ├── index.js
+    ├── app.js
     ├── db.js
-    ├── middleware/
-    │   └── auth.js
-    ├── routes/
-    │   ├── meals.js
-    │   ├── recommendations.js
-    │   └── users.js
+    ├── modules/
+    │   ├── identity/
+    │   │   └── routes.js
+    │   ├── meals/
+    │   │   ├── routes.js
+    │   │   └── validMealsInput.js
+    │   └── recommendations/
+    │       ├── routes.js
+    │       └── cuisinesMasterList.js
+    ├── shared/
+    │   └── middleware/
+    │       └── auth.js
     ├── tests/
     │   ├── meals.test.js
     │   ├── recommendations.test.js
     │   └── users.test.js
-    ├── utils/
-    │   ├── cuisinesMasterList.js
-    │   └── validMealsInput.js
     ├── scripts/
     │   └── init-db.js
     └── migrations/
