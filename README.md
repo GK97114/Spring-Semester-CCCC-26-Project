@@ -236,7 +236,7 @@ What's For Dinner? - Spring 2026 Project/
 
 ### Phase 14: Correctness and API Contract Alignment — *~1.5–2 hours*
 - [x] Choose and apply one 14-day boundary rule to meal history and recommendation queries; test the boundary.
-- [ ] Align the backend's missing-date default with the frontend's local-date behavior and document the chosen date semantics.
+- [x] Align the backend's missing-date default with the frontend's local-date behavior and document the chosen date semantics.
 - [ ] Resolve whether the single-cuisine recommendation path should recommend meals or cuisines; standardize its response shape and intended user-exclusion behavior across the API, UI, and tests.
 - [ ] Remove the unused `mealIds` argument from the frontend recommendation API helper and update its documentation.
 - [ ] Refresh this README's project tree, development-port details, and test commands to match the current repository and scripts.
@@ -313,7 +313,7 @@ npm run dev      # Start dev server on port 3000
 
 ### Meals
 - `GET /api/meals` - Fetch recent meals (past 14 days)
-- `POST /api/meals` - Add new meal
+- `POST /api/meals` - Add new meal; missing `eaten_on` uses the `X-Client-Time-Zone` header to determine today's date
 - `PUT /api/meals/:id` - Update meal
 - `DELETE /api/meals/:id` - Delete meal
 
@@ -335,6 +335,7 @@ npm run dev      # Start dev server on port 3000
 
 - Cookie is set for 30 days (max age)
 - Meals stored for 14 days (query filter in GET /api/meals)
+- `eaten_on` is a date-only calendar value. The web client submits the browser's local date; when omitted, the API derives today's date from the `X-Client-Time-Zone` IANA time-zone header, falling back to UTC if that header is absent. An invalid time-zone value is rejected when a default date is needed.
 - Recommendation algorithm excludes cuisines eaten in past 14 days
 - Input validation on meal name and cuisine
 - Error handling via try-catch + HTTP status codes

@@ -11,11 +11,11 @@ async function request(path, options = {}) {
     // Make the API request using fetch, and include any headers from options
     const res = await fetch (`${API_BASE_URL}${path}`, {
         credentials: "include", // Include cookies for session management
+        ...options,
         headers: {
             "Content-Type": "application/json",
             ...(options.headers || {}),
         },
-        ...options,
     });
 
     let jsonData;
@@ -63,8 +63,10 @@ export async function getMeals() {
  * @throws an error if the request fails.
  */
 export async function createMeal(mealData) {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return request("/meals", {
         method: "POST",
+        headers: timeZone ? { "X-Client-Time-Zone": timeZone } : {},
         body: JSON.stringify(mealData),
     });
 }

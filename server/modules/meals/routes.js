@@ -32,6 +32,7 @@ router.post("/", requireUser, async (req, res) => {
             mealName: meal_name,
             cuisine,
             eatenOn: eaten_on,
+            timeZone: req.get("X-Client-Time-Zone"),
         });
 
         if (result.validationError) {

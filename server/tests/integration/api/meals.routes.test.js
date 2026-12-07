@@ -25,6 +25,23 @@ beforeEach(() => {
     vi.clearAllMocks();
 });
 
+describe("CORS preflight", () => {
+    it("allows the client time-zone header", async () => {
+        const res = await request(app)
+            .options("/api/meals")
+            .set("Origin", "http://localhost:5173")
+            .set("Access-Control-Request-Method", "POST")
+            .set(
+                "Access-Control-Request-Headers",
+                "content-type,x-client-time-zone"
+            );
+
+        expect(res.status).toBe(204);
+        expect(res.headers["access-control-allow-headers"].toLowerCase()).toContain(
+            "x-client-time-zone"
+        );
+    });
+});
 
 // ─── GET /api/meals ───────────────────────────────────────────────────────────
 
@@ -123,6 +140,17 @@ describe("POST /api/meals", () => {
 
         expect(res.status).toBe(200);
         expect(res.body.eaten_on).toBeDefined();
+    });
+
+    it("returns 400 when the client time zone is invalid and eaten_on is omitted", async () => {
+        const res = await request(app)
+            .post("/api/meals")
+            .set("Cookie", "user_id=test-user-uuid")
+            .set("X-Client-Time-Zone", "Not/A_Time_Zone")
+            .send({ meal_name: "Pizza", cuisine: "Italian" });
+
+        expect(res.status).toBe(400);
+        expect(pool.query).not.toHaveBeenCalled();
     });
 
     it("returns 400 when meal_name is empty string", async () => {
