@@ -1,5 +1,8 @@
 import pool from "../../db.js";
 
+const RECENT_MEAL_WINDOW_PREDICATE =
+    "eaten_on > CURRENT_DATE - INTERVAL '14 days'";
+
 /**
  * Get the list of recent meals for the specified user.
  * @param {string} userId 
@@ -9,7 +12,7 @@ export async function getRecentMealsForUser(userId) {
     const result = await pool.query(
         `SELECT * FROM meals
         WHERE user_id = $1
-        and eaten_on > CURRENT_DATE - INTERVAL '14 days'
+        AND ${RECENT_MEAL_WINDOW_PREDICATE}
         ORDER BY eaten_on DESC`,
         [userId]
     );
@@ -26,7 +29,7 @@ export async function getMealHistoryForRecommendations(userId) {
     const result = await pool.query(
         `SELECT meal_name, cuisine FROM meals
         WHERE user_id = $1
-        AND eaten_on >= CURRENT_DATE - INTERVAL '14 days'`,
+        AND ${RECENT_MEAL_WINDOW_PREDICATE}`,
         [userId]
     );
 

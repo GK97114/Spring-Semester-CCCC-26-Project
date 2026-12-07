@@ -3,17 +3,17 @@ import {
     getMealHistoryForRecommendations,
     getPopularCuisinesExcludingUser,
     getPopularMealNamesOutsideCuisine,
-} from "../modules/meals/index.js";
-import { getRecommendationReadModel } from "../modules/recommendations/read-model.js";
-import snapshotStore from "../modules/recommendations/snapshot-store.js";
+} from "../../modules/meals/index.js";
+import { getRecommendationReadModel } from "../../modules/recommendations/read-model.js";
+import snapshotStore from "../../modules/recommendations/snapshot-store.js";
 
-vi.mock("../modules/meals/index.js", () => ({
+vi.mock("../../modules/meals/index.js", () => ({
     getMealHistoryForRecommendations: vi.fn(),
     getPopularCuisinesExcludingUser: vi.fn(),
     getPopularMealNamesOutsideCuisine: vi.fn(),
 }));
 
-vi.mock("../modules/recommendations/snapshot-store.js", () => ({
+vi.mock("../../modules/recommendations/snapshot-store.js", () => ({
     default: {
         get: vi.fn(),
         set: vi.fn(),

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../modules/identity/repository.js", () => ({
+vi.mock("../../modules/identity/repository.js", () => ({
     insertUser: vi.fn(),
 }));
 
-import { insertUser } from "../modules/identity/repository.js";
-import { getOrCreateUser } from "../modules/identity/service.js";
+import { insertUser } from "../../modules/identity/repository.js";
+import { getOrCreateUser } from "../../modules/identity/service.js";
 
 beforeEach(() => {
     vi.clearAllMocks();

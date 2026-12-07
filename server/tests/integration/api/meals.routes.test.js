@@ -1,16 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import request from "supertest";
-import app from "../app.js";
+import app from "../../../app.js";
 
 // Mock the database pool so no real DB calls happen in tests
-vi.mock("../db.js", () => ({
+vi.mock("../../../db.js", () => ({
     default: {
         query: vi.fn()
     }
 }));
 
 // Mock auth middleware so we don't need a real cookie in every test
-vi.mock("../shared/middleware/auth.js", () => ({
+vi.mock("../../../shared/middleware/auth.js", () => ({
     requireUser: (req, res, next) => {
         req.userId = "test-user-uuid";
         next();
@@ -18,7 +18,7 @@ vi.mock("../shared/middleware/auth.js", () => ({
 }));
 
 // Import pool AFTER mocking so we get the mocked version
-import pool from "../db.js";
+import pool from "../../../db.js";
 
 // Reset all mocks before each test so they don't bleed into each other
 beforeEach(() => {

@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import request from "supertest";
-import app from "../app.js";
+import app from "../../../app.js";
 
-vi.mock("../db.js", () => ({
+vi.mock("../../../db.js", () => ({
     default: { query: vi.fn() }
 }));
 
-import pool from "../db.js";
+import pool from "../../../db.js";
 
 beforeEach(() => {
     vi.clearAllMocks();

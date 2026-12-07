@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../modules/recommendations/read-model.js", () => ({
+vi.mock("../../modules/recommendations/read-model.js", () => ({
     getRecommendationReadModel: vi.fn(),
 }));
 
-import { getRecommendationReadModel } from "../modules/recommendations/read-model.js";
-import { getRecommendations } from "../modules/recommendations/service.js";
+import { getRecommendationReadModel } from "../../modules/recommendations/read-model.js";
+import { getRecommendations } from "../../modules/recommendations/service.js";
 
 beforeEach(() => {
     vi.clearAllMocks();

@@ -60,9 +60,18 @@ What's For Dinner? - Spring 2026 Project/
     │   └── middleware/
     │       └── auth.js
     ├── tests/
-    │   ├── meals.test.js
-    │   ├── recommendations.test.js
-    │   └── users.test.js
+    │   ├── unit/
+    │   │   ├── identity.service.test.js
+    │   │   ├── meals.repository.test.js
+    │   │   ├── recommendations.read-model.test.js
+    │   │   └── recommendations.service.test.js
+    │   └── integration/
+    │       ├── api/
+    │       │   ├── identity.routes.test.js
+    │       │   ├── meals.routes.test.js
+    │       │   └── recommendations.routes.test.js
+    │       └── storage/
+    │           └── recommendation-snapshot-store.test.js
     ├── scripts/
     │   └── init-db.js
     └── migrations/
@@ -167,8 +176,8 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Update `MealList.jsx` — change "Added" column header to "Eaten", pass `meal.eaten_on` to `formatDate`
 
 #### Tests
-- [x] Update `server/tests/meals.test.js` — add `eaten_on` to POST payloads, add test for default date fallback
-- [x] Update `server/tests/recommendations.test.js` — update mock meal data to use `eaten_on`, update notEnoughMeals tests for new fallback logic, add test for master list fallback, add test that user's own cuisines are never recommended
+- [x] Update `server/tests/integration/api/meals.routes.test.js` — add `eaten_on` to POST payloads, add test for default date fallback
+- [x] Update `server/tests/integration/api/recommendations.routes.test.js` — update mock meal data to use `eaten_on`, update notEnoughMeals tests for new fallback logic, add test for master list fallback, add test that user's own cuisines are never recommended
 - [x] Update `client/Whats4Dinner/src/tests/MealForm.test.jsx` — add date input to rendering tests, include `eaten_on` in `createMeal` call assertion
 - [x] Update `client/Whats4Dinner/src/tests/MealList.test.jsx` — update mock meal data to use `eaten_on`, update column header assertion from "Added" to "Eaten"
 
@@ -226,7 +235,7 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Preserve one Express app, one database, and the same API endpoints; do not split Identity into a separately deployed service.
 
 ### Phase 14: Correctness and API Contract Alignment — *~1.5–2 hours*
-- [ ] Choose and apply one 14-day boundary rule to meal history and recommendation queries; test the boundary.
+- [x] Choose and apply one 14-day boundary rule to meal history and recommendation queries; test the boundary.
 - [ ] Align the backend's missing-date default with the frontend's local-date behavior and document the chosen date semantics.
 - [ ] Resolve whether the single-cuisine recommendation path should recommend meals or cuisines; standardize its response shape and intended user-exclusion behavior across the API, UI, and tests.
 - [ ] Remove the unused `mealIds` argument from the frontend recommendation API helper and update its documentation.
@@ -370,3 +379,9 @@ npm run test:watch  # Watch mode during development
 - **Backend**: All API routes (meals, users, recommendations) with mocked database
 - **Frontend**: All components (MealForm, MealList, RecommendDisplay) with mocked API
 - No servers or database connection required to run tests
+
+### Backend Test Organization
+- `server/tests/unit/` contains service, repository, and read-model tests with dependencies mocked.
+- `server/tests/integration/api/` exercises the HTTP routes through the Express app with the database mocked.
+- `server/tests/integration/storage/` exercises the snapshot store with temporary filesystem storage.
+- There is no separate conformance suite yet; API response and status expectations are currently covered by route integration tests.

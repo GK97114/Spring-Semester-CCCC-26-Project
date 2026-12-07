@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createFileSnapshotStore } from "../modules/recommendations/stores/file-store.js";
-import { createMemorySnapshotStore } from "../modules/recommendations/stores/memory-store.js";
-import { createRecommendationSnapshotStore } from "../modules/recommendations/snapshot-store.js";
+import { createFileSnapshotStore } from "../../../modules/recommendations/stores/file-store.js";
+import { createMemorySnapshotStore } from "../../../modules/recommendations/stores/memory-store.js";
+import { createRecommendationSnapshotStore } from "../../../modules/recommendations/snapshot-store.js";
 
 let snapshotDirectory;
 
