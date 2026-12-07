@@ -14,3 +14,6 @@ Thumbs.db
 # Render and deployment artifacts
 *.log
 /server/.data/
+
+# Docs files for planning
+/docs/

@@ -192,14 +192,14 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Add backend ESLint checking for unresolved imports
 - [x] Repair and verify imports affected by the reorganization
 
-### Phase 10: Enforce Module Boundaries
+### Phase 10: Enforce Module Boundaries — ✅ COMPLETE
 - [x] Move meal CRUD SQL into a Meals-module repository
 - [x] Keep meal routes focused on HTTP handling; put use-case coordination in the Meals module.
 - [x] Give Recommendations a narrow, in-process interface for the meal-history and popularity data it needs, rather than letting it query the meals table directly.
-- [ ] Add focused tests and confirm existing API behavior is unchanged.
-- [ ] Keep one Express app, one database, and the same API endpoints
+- [x] Add focused tests and confirm existing API behavior is unchanged.
+- [x] Keep one Express app, one database, and the same API endpoints
 
-### Phase 11: Recommendation Read Model and Stale-Read Resilience
+### Phase 11: Recommendation Read Model and Stale-Read Resilience — *Partially Complete*
 - [x] Define the recommendation read model with only the meal-history and popularity data the recommendation logic needs.
 - [x] Keep the projection and read interface inside the Recommendations module; keep Meals as the source-data owner.
 - [x] Decide to retain snapshots in process memory and local JSON files for PostgreSQL outage fallback.
@@ -209,7 +209,7 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Keep meal writes backed by the primary database; stale reads must not imply offline write support.
 - [x] Test fresh reads, stale reads during a database outage, missing or expired projections, and projection recovery.
 
-### Phase 12: Complete the Recommendations Module Boundary
+### Phase 12: Complete the Recommendations Module Boundary — ✅ COMPLETE
 - [x] Keep recommendation routes focused on HTTP handling: request context, status codes, and response formatting.
 - [x] Move recommendation use-case coordination and recommendation selection/scoring out of the routes into a Recommendations service.
 - [x] Have the service consume the Recommendations read model; keep projection assembly and snapshot fallback inside the Recommendations module.
@@ -217,7 +217,7 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Add focused service and route tests, and verify existing API behavior and response shapes remain unchanged.
 - [x] Preserve one Express app, one database, and the same API endpoints; do not split Recommendations into a separately deployed service.
 
-### Phase 13: Complete the Identity Module Boundary
+### Phase 13: Complete the Identity Module Boundary — ✅ COMPLETE
 - [x] Move identity-related database queries out of routes and into an Identity-module repository.
 - [x] Put identity use-case coordination in an Identity service and keep routes focused on HTTP handling.
 - [x] Keep authentication, cookie, and session behavior compatible while separating HTTP, use-case, and persistence responsibilities.
@@ -225,7 +225,45 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Add focused service and route tests, and verify existing authentication and API behavior remain unchanged.
 - [x] Preserve one Express app, one database, and the same API endpoints; do not split Identity into a separately deployed service.
 
+### Phase 14: Correctness and API Contract Alignment — *~1.5–2 hours*
+- [ ] Choose and apply one 14-day boundary rule to meal history and recommendation queries; test the boundary.
+- [ ] Align the backend's missing-date default with the frontend's local-date behavior and document the chosen date semantics.
+- [ ] Resolve whether the single-cuisine recommendation path should recommend meals or cuisines; standardize its response shape and intended user-exclusion behavior across the API, UI, and tests.
+- [ ] Remove the unused `mealIds` argument from the frontend recommendation API helper and update its documentation.
+- [ ] Refresh this README's project tree, development-port details, and test commands to match the current repository and scripts.
+- [ ] Verify recommendation and meal API behavior with focused backend and frontend tests.
 
+### Phase 15: In-Process Events and Recommendation Cache — *~2–3 hours*
+- [ ] Add a small domain event bus using Node's built-in `node:events` and define event names and payload shapes.
+- [ ] Publish meal-created, meal-updated, and meal-deleted events from the Meals module only after successful database writes.
+- [ ] Add a per-user in-memory recommendation cache with a short TTL and invalidate it through a real event consumer.
+- [ ] Add a second event consumer with a visible, tested effect, such as a small cuisine-count projection or activity log.
+- [ ] Test event publication, consumer effects, cache hit/miss/expiry, and invalidation; document that in-process events are not durable or shared across instances.
+
+### Phase 16: Resilience and Recommendation Explainer — *~2–3 hours*
+- [ ] Add dependency-free retry/backoff and circuit-breaker helpers using Node built-ins.
+- [ ] Add a recommendation explainer adapter with deterministic explanations as the default and bounded, timed `fetch` calls only when explicitly configured.
+- [ ] Keep the deterministic fallback available for missing credentials, timeouts, breaker-open states, and provider failures.
+- [ ] Test retries, timeout and breaker behavior, and fallback with mocked `fetch` and fake timers; do not claim a live model integration unless one is actually configured and tested.
+
+### Phase 17: Report Evidence and Submission Preparation — *~2–3 hours*
+- [ ] Map report claims to implemented code and tests; label planned or unimplemented work honestly.
+- [ ] Prepare architecture diagrams for the in-process event flow and module/service boundaries.
+- [ ] Document the chosen tradeoffs, including in-process delivery limits, cache staleness, unsigned UUID-cookie identity, and the lack of a broker or API gateway.
+- [ ] Check the handout's submission requirements, including repository visibility, one final document, embedded diagrams, and consistency with the commit history.
+- [ ] Leave the AI-use disclosure and retrospective for the student to write in their own words.
+
+### Phase 18: Durable Event Delivery (Stretch) — *~3–5 hours*
+- [ ] Add a PostgreSQL outbox and processed-event tables only if durable event delivery is needed for the report.
+- [ ] Write outbox rows in the same transaction as meal mutations and add an in-process poller with idempotent consumers.
+- [ ] Test transaction behavior, duplicate delivery, idempotency, and replay; describe this as at-least-once delivery, not a message broker or stream.
+
+### Phase 19: Process-Scaling Demonstration (Stretch) — *~2–3 hours*
+- [ ] Extract recommendation scoring into a pure function with no database or network access and test it independently.
+- [ ] Add a small `node:cluster` demonstration showing that in-memory events and cache invalidation are process-local.
+- [ ] Document coordination options without adding Redis or another external service.
+
+**Estimated effort:** Core Phases 14–17 are approximately 8–11 focused hours. Stretch Phases 18–19 add approximately 5–8 hours. No new package, external service, live AI credential, or separate gateway is required for the core phases.
 
 ---
 
