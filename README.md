@@ -201,12 +201,13 @@ What's For Dinner? - Spring 2026 Project/
 
 ### Phase 11: Recommendation Read Model and Stale-Read Resilience
 - [x] Define the recommendation read model with only the meal-history and popularity data the recommendation logic needs.
-- [ ] Keep the projection and read interface inside the Recommendations module; keep Meals as the source-data owner.
-- [ ] Decide whether the projection must remain available during a PostgreSQL outage; use storage independent of the primary database only if that requirement justifies the added infrastructure.
+- [x] Keep the projection and read interface inside the Recommendations module; keep Meals as the source-data owner.
+- [x] Decide to retain snapshots in process memory and local JSON files for PostgreSQL outage fallback.
+- [ ] Configure a persistent Render disk using `RECOMMENDATION_SNAPSHOT_DIR` so file snapshots survive deployment or host replacement.
 - [ ] Choose a refresh strategy that can recover after interruptions, including an initial rebuild and a way to catch up or refresh missed changes.
-- [ ] Record the last successful refresh and serve stale recommendation data only while it is at most 24 hours old.
-- [ ] Keep meal writes backed by the primary database; stale reads must not imply offline write support.
-- [ ] Test fresh reads, stale reads during a database outage, missing or expired projections, and projection recovery.
+- [x] Record the last successful refresh and serve stale recommendation data only while it is at most 24 hours old.
+- [x] Keep meal writes backed by the primary database; stale reads must not imply offline write support.
+- [x] Test fresh reads, stale reads during a database outage, missing or expired projections, and projection recovery.
 
 ---
 

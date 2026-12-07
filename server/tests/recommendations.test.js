@@ -13,6 +13,13 @@ vi.mock("../shared/middleware/auth.js", () => ({
     }
 }));
 
+vi.mock("../modules/recommendations/snapshot-store.js", () => ({
+    default: {
+        get: vi.fn(),
+        set: vi.fn(),
+    },
+}));
+
 import pool from "../db.js";
 
 beforeEach(() => {
