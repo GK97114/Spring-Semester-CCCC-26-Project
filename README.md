@@ -217,6 +217,16 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Add focused service and route tests, and verify existing API behavior and response shapes remain unchanged.
 - [x] Preserve one Express app, one database, and the same API endpoints; do not split Recommendations into a separately deployed service.
 
+### Phase 13: Complete the Identity Module Boundary
+- [x] Move identity-related database queries out of routes and into an Identity-module repository.
+- [x] Put identity use-case coordination in an Identity service and keep routes focused on HTTP handling.
+- [x] Keep authentication, cookie, and session behavior compatible while separating HTTP, use-case, and persistence responsibilities.
+- [x] Keep any cross-module access behind a narrow in-process interface rather than reaching into the Identity repository directly.
+- [x] Add focused service and route tests, and verify existing authentication and API behavior remain unchanged.
+- [x] Preserve one Express app, one database, and the same API endpoints; do not split Identity into a separately deployed service.
+
+
+
 ---
 
 ## Setup Instructions

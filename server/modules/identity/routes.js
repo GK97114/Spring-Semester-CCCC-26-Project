@@ -1,39 +1,24 @@
 import express from 'express';
-import { v4 as uuidv4 } from 'uuid';
-import pool from '../../db.js';
+import { getOrCreateUser } from './service.js';
 
 const router = express.Router();
 
 // GET /api/users
 router.get('/', async (req, res) => {
     try {
-        let userId = req.cookies.user_id;
+        const existingUserId = req.cookies.user_id;
+        const userId = await getOrCreateUser(existingUserId);
 
-        // Check if user has a cookie
-        if (userId) {
-            // if yes, return that user
-            return res.json({ user_id: userId });
+        if (!existingUserId) {
+            res.cookie("user_id", userId, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
+                sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+                maxAge: 1000 * 60 * 60 * 24 * 30,
+            });
         }
 
-        // If no, create a new UUID
-        userId = uuidv4();
-
-        // Insert into users table
-        await pool.query(
-            'INSERT INTO users (id) VALUES ($1)',
-            [userId]
-        );
-
-        // Set Cookie with the new UUID
-        res.cookie("user_id", userId, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 1000 * 60 * 60 * 24 * 30, // 30 days
-        });
-
-        // return the new user
-        res.json({ user_id: userId });
+        return res.json({ user_id: userId });
 
     } catch (err) {
         console.error("Error handling user cookie", err);
