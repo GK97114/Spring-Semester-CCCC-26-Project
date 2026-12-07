@@ -268,7 +268,7 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Refresh this README's project tree, development-port details, and test commands to match the current repository and scripts.
 - [x] Verify recommendation and meal API behavior with focused backend and frontend tests.
 
-### Phase 15: In-Process Events and Recommendation Cache — *~2–3 hours*
+### Phase 15: In-Process Events and Recommendation Cache — ✅ COMPLETE
 - [x] Add a small domain event bus using Node's built-in `node:events` and define event names and payload shapes.
 - [x] Publish meal-created, meal-updated, and meal-deleted events from the Meals module only after successful database writes.
 - [x] Add a per-user in-memory recommendation cache with a short TTL and invalidate it through a real event consumer.
