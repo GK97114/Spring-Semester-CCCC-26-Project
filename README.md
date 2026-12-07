@@ -185,6 +185,13 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Update `MealList.test.jsx` to have a new edit suite for testig new edit mode
 - [x] Create new `getToday.js` utility function to handle UTC offset problems and import in frontend components
 
+### Phase 9: Modular Monolith Foundation — In Progress
+- [x] Group user, meal, and recommendation routes under `server/modules/` by capability
+- [x] Move meal validation and the cuisine master list into their respective modules
+- [x] Move shared authentication middleware into `server/shared/middleware/`
+- [x] Add backend ESLint checking for unresolved imports
+- [ ] Repair and verify imports affected by the reorganization
+
 ---
 
 ## Setup Instructions

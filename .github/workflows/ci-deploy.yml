@@ -2,7 +2,8 @@ name: CI/CD
 
 on:
   push:
-    branches: ["**"]
+    branches-ignore:
+      - practice/microservices
   pull_request:
     branches: [main]
 
