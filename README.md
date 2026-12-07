@@ -61,13 +61,16 @@ What's For Dinner? - Spring 2026 Project/
     │   │   ├── routes.js
     │   │   └── service.js
     │   ├── meals/
+    │   │   ├── activity-log.js
     │   │   ├── index.js
     │   │   ├── repository.js
     │   │   ├── routes.js
     │   │   ├── service.js
     │   │   └── validMealsInput.js
     │   └── recommendations/
+    │       ├── cache.js
     │       ├── cuisinesMasterList.js
+    │       ├── event-consumers.js
     │       ├── read-model.js
     │       ├── routes.js
     │       ├── service.js
@@ -78,13 +81,18 @@ What's For Dinner? - Spring 2026 Project/
     ├── scripts/
     │   └── init-db.js
     ├── shared/
+    │   ├── events/
+    │   │   └── domain-event-bus.js
     │   └── middleware/
     │       └── auth.js
     └── tests/
         ├── unit/
+        │   ├── domain-event-bus.test.js
         │   ├── identity.service.test.js
+        │   ├── meals.activity-log.test.js
         │   ├── meals.repository.test.js
         │   ├── meals.service.test.js
+        │   ├── recommendations.cache.test.js
         │   ├── recommendations.read-model.test.js
         │   └── recommendations.service.test.js
         └── integration/
@@ -252,7 +260,7 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Add focused service and route tests, and verify existing authentication and API behavior remain unchanged.
 - [x] Preserve one Express app, one database, and the same API endpoints; do not split Identity into a separately deployed service.
 
-### Phase 14: Correctness and API Contract Alignment — *~1.5–2 hours*
+### Phase 14: Correctness and API Contract Alignment — ✅ COMPLETE
 - [x] Choose and apply one 14-day boundary rule to meal history and recommendation queries; test the boundary.
 - [x] Align the backend's missing-date default with the frontend's local-date behavior and document the chosen date semantics.
 - [x] Resolve whether the single-cuisine recommendation path should recommend meals or cuisines; standardize its response shape and intended user-exclusion behavior across the API, UI, and tests.
@@ -261,11 +269,13 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Verify recommendation and meal API behavior with focused backend and frontend tests.
 
 ### Phase 15: In-Process Events and Recommendation Cache — *~2–3 hours*
-- [ ] Add a small domain event bus using Node's built-in `node:events` and define event names and payload shapes.
-- [ ] Publish meal-created, meal-updated, and meal-deleted events from the Meals module only after successful database writes.
-- [ ] Add a per-user in-memory recommendation cache with a short TTL and invalidate it through a real event consumer.
-- [ ] Add a second event consumer with a visible, tested effect, such as a small cuisine-count projection or activity log.
-- [ ] Test event publication, consumer effects, cache hit/miss/expiry, and invalidation; document that in-process events are not durable or shared across instances.
+- [x] Add a small domain event bus using Node's built-in `node:events` and define event names and payload shapes.
+- [x] Publish meal-created, meal-updated, and meal-deleted events from the Meals module only after successful database writes.
+- [x] Add a per-user in-memory recommendation cache with a short TTL and invalidate it through a real event consumer.
+- [x] Add a second event consumer with a visible, tested effect, such as a small cuisine-count projection or activity log.
+- [x] Test event publication, consumer effects, cache hit/miss/expiry, and invalidation; document that in-process events are not durable or shared across instances.
+
+**Scope note:** The event bus and 30-second per-user recommendation cache live only in this Node.js process. Events are not durable or shared across instances; the bounded activity log is diagnostic and resets when the process restarts.
 
 ### Phase 16: Resilience and Recommendation Explainer — *~2–3 hours*
 - [ ] Add dependency-free retry/backoff and circuit-breaker helpers using Node built-ins.
@@ -400,7 +410,7 @@ npm run build       # Verify the production build
 ```
 
 ### What's tested
-- **Backend**: Unit tests for module services, repositories, and recommendation read models; API integration tests with a mocked database; snapshot storage tests using temporary files.
+- **Backend**: Unit tests for module services, repositories, recommendation read models, event consumers, and cache behavior; API integration tests with a mocked database; snapshot storage tests using temporary files.
 - **Frontend**: Component behavior and API requests, including date/time-zone handling.
 - Tests do not require a live API server or database connection.
 

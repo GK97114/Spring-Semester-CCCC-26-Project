@@ -1,5 +1,6 @@
 import { CUISINES_MASTER_LIST } from "./cuisinesMasterList.js";
 import { getRecommendationReadModel } from "./read-model.js";
+import { recommendationCache } from "./cache.js";
 
 /**
  * Generate recommendations for a user from the Recommendations read model.
@@ -7,6 +8,17 @@ import { getRecommendationReadModel } from "./read-model.js";
  * @returns {Promise<Array<{cuisine: string, reason: string}>>}
  */
 export async function getRecommendations(userId) {
+    const cachedRecommendations = recommendationCache.get(userId);
+    if (cachedRecommendations !== undefined) {
+        return cachedRecommendations;
+    }
+
+    const recommendations = await generateRecommendations(userId);
+    recommendationCache.set(userId, recommendations);
+    return recommendations;
+}
+
+async function generateRecommendations(userId) {
     const { recentMeals, popularCuisines } = await getRecommendationReadModel(userId);
 
     const uniqueCuisines = new Set(recentMeals.map(meal => meal.cuisine));

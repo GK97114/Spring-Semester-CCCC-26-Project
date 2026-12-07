@@ -6,9 +6,11 @@ vi.mock("../../modules/recommendations/read-model.js", () => ({
 
 import { getRecommendationReadModel } from "../../modules/recommendations/read-model.js";
 import { getRecommendations } from "../../modules/recommendations/service.js";
+import { recommendationCache } from "../../modules/recommendations/cache.js";
 
 beforeEach(() => {
     vi.clearAllMocks();
+    recommendationCache.clear();
 });
 
 describe("recommendations service", () => {
@@ -97,5 +99,18 @@ describe("recommendations service", () => {
                 }),
             ])
         );
+    });
+
+    it("serves cached recommendations without reloading the read model", async () => {
+        getRecommendationReadModel.mockResolvedValue({
+            recentMeals: [{ mealName: "Pizza", cuisine: "Italian" }],
+            popularCuisines: ["Thai"],
+        });
+
+        const firstResponse = await getRecommendations("user-1");
+        const secondResponse = await getRecommendations("user-1");
+
+        expect(secondResponse).toEqual(firstResponse);
+        expect(getRecommendationReadModel).toHaveBeenCalledTimes(1);
     });
 });

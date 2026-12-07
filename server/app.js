@@ -8,8 +8,13 @@ dotenv.config();
 import userRoutes from "./modules/identity/routes.js";
 import recommendationRoutes from "./modules/recommendations/routes.js";
 import mealRoutes from "./modules/meals/routes.js";
+import { createMealActivityLog } from "./modules/meals/activity-log.js";
+import { registerRecommendationCacheInvalidation } from "./modules/recommendations/event-consumers.js";
 
 const app = express();
+
+registerRecommendationCacheInvalidation();
+app.locals.mealActivityLog = createMealActivityLog();
 
 const allowedOrigins = process.env.ALLOWED_ORIGIN
     ? [process.env.ALLOWED_ORIGIN]

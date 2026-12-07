@@ -21,9 +21,11 @@ vi.mock("../../../modules/recommendations/snapshot-store.js", () => ({
 }));
 
 import pool from "../../../db.js";
+import { recommendationCache } from "../../../modules/recommendations/cache.js";
 
 beforeEach(() => {
     vi.clearAllMocks();
+    recommendationCache.clear();
 });
 
 
