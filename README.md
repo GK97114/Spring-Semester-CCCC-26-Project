@@ -209,6 +209,14 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Keep meal writes backed by the primary database; stale reads must not imply offline write support.
 - [x] Test fresh reads, stale reads during a database outage, missing or expired projections, and projection recovery.
 
+### Phase 12: Complete the Recommendations Module Boundary
+- [x] Keep recommendation routes focused on HTTP handling: request context, status codes, and response formatting.
+- [x] Move recommendation use-case coordination and recommendation selection/scoring out of the routes into a Recommendations service.
+- [x] Have the service consume the Recommendations read model; keep projection assembly and snapshot fallback inside the Recommendations module.
+- [x] Keep Meals as the source-data owner and access its data only through the narrow in-process Meals interface.
+- [x] Add focused service and route tests, and verify existing API behavior and response shapes remain unchanged.
+- [x] Preserve one Express app, one database, and the same API endpoints; do not split Recommendations into a separately deployed service.
+
 ---
 
 ## Setup Instructions
