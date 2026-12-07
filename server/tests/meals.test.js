@@ -10,7 +10,7 @@ vi.mock("../db.js", () => ({
 }));
 
 // Mock auth middleware so we don't need a real cookie in every test
-vi.mock("../middleware/auth.js", () => ({
+vi.mock("../shared/middleware/auth.js", () => ({
     requireUser: (req, res, next) => {
         req.userId = "test-user-uuid";
         next();

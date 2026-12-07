@@ -185,12 +185,28 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Update `MealList.test.jsx` to have a new edit suite for testig new edit mode
 - [x] Create new `getToday.js` utility function to handle UTC offset problems and import in frontend components
 
-### Phase 9: Modular Monolith Foundation — In Progress
+### Phase 9: Modular Monolith Foundation — ✅ COMPLETE
 - [x] Group user, meal, and recommendation routes under `server/modules/` by capability
 - [x] Move meal validation and the cuisine master list into their respective modules
 - [x] Move shared authentication middleware into `server/shared/middleware/`
 - [x] Add backend ESLint checking for unresolved imports
-- [ ] Repair and verify imports affected by the reorganization
+- [x] Repair and verify imports affected by the reorganization
+
+### Phase 10: Enforce Module Boundaries
+- [x] Move meal CRUD SQL into a Meals-module repository
+- [x] Keep meal routes focused on HTTP handling; put use-case coordination in the Meals module.
+- [ ] Give Recommendations a narrow, in-process interface for the meal-history and popularity data it needs, rather than letting it query the meals table directly.
+- [ ] Add focused tests and confirm existing API behavior is unchanged.
+- [ ] Keep one Express app, one database, and the same API endpoints
+
+### Phase 11: Recommendation Read Model and Stale-Read Resilience
+- [ ] Define the recommendation read model with only the meal-history and popularity data the recommendation logic needs.
+- [ ] Keep the projection and read interface inside the Recommendations module; keep Meals as the source-data owner.
+- [ ] Decide whether the projection must remain available during a PostgreSQL outage; use storage independent of the primary database only if that requirement justifies the added infrastructure.
+- [ ] Choose a refresh strategy that can recover after interruptions, including an initial rebuild and a way to catch up or refresh missed changes.
+- [ ] Record the last successful refresh and serve stale recommendation data only while it is at most 24 hours old.
+- [ ] Keep meal writes backed by the primary database; stale reads must not imply offline write support.
+- [ ] Test fresh reads, stale reads during a database outage, missing or expired projections, and projection recovery.
 
 ---
 
