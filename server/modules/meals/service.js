@@ -1,6 +1,9 @@
 import { v4 as uuidv4 } from "uuid";
 import {
     deleteMealForUser,
+    getMealHistoryForRecommendations as fetchMealHistoryForRecommendations,
+    getPopularCuisinesExcludingUser as fetchPopularCuisinesExcludingUser,
+    getPopularMealNamesOutsideCuisine as fetchPopularMealNamesOutsideCuisine,
     getRecentMealsForUser,
     insertMeal,
     updateMealForUser,
@@ -11,6 +14,27 @@ export function listRecentMeals(userId) {
     return getRecentMealsForUser(userId);
 }
 
+export function getMealHistoryForRecommendations(userId) {
+    return fetchMealHistoryForRecommendations(userId);
+}
+
+export function getPopularCuisinesExcludingUser(userId) {
+    return fetchPopularCuisinesExcludingUser(userId);
+}
+
+export function getPopularMealNamesOutsideCuisine(cuisine) {
+    return fetchPopularMealNamesOutsideCuisine(cuisine);
+}
+
+/**
+ * Create a new meal for the specified user.
+ * @param {string} userId The ID of the user for whom the meal is being created.
+ * @param {Object} param1 The meal details.
+ * @param {string} param1.mealName The name of the meal.
+ * @param {string} param1.cuisine The cuisine of the meal.
+ * @param {string} [param1.eatenOn] The date the meal was eaten (optional).
+ * @returns {Promise<Object>} The created meal object or a validation error.
+ */
 export async function createMeal(userId, { mealName, cuisine, eatenOn }) {
     const validationError = validateMealInput(mealName, cuisine);
     if (validationError) {
@@ -38,11 +62,29 @@ export async function createMeal(userId, { mealName, cuisine, eatenOn }) {
     };
 }
 
+/**
+ * Delete a meal for the specified user.
+ * @param {string} userId The ID of the user for whom the meal is being deleted.
+ * @param {string} id The ID of the meal to delete.
+ * @returns {Promise<boolean>} True if the meal was deleted, false otherwise.
+ */
 export async function deleteMeal(userId, id) {
     const rowCount = await deleteMealForUser({ id, userId });
     return rowCount > 0;
 }
 
+/**
+ * Update a meal for the specified user.
+ * @param {string} userId The ID of the user for whom the meal is being updated.
+ * @param {string} id The ID of the meal to update.
+ * @param {Object} param2 The meal details to update.
+ * @param {string} [param2.location] The location of the meal (optional).
+ * @param {string} param2.mealName The name of the meal.
+ * @param {string} param2.cuisine The cuisine of the meal.
+ * @param {number} [param2.rating] The rating of the meal (optional).
+ * @param {string} [param2.eatenOn] The date the meal was eaten (optional).
+ * @returns {Promise<Object>} An object indicating whether the meal was updated or a validation error.
+ */
 export async function updateMeal(
     userId,
     id,

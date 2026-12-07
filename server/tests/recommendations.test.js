@@ -6,7 +6,7 @@ vi.mock("../db.js", () => ({
     default: { query: vi.fn() }
 }));
 
-vi.mock("../middleware/auth.js", () => ({
+vi.mock("../shared/middleware/auth.js", () => ({
     requireUser: (req, res, next) => {
         req.userId = "test-user-uuid";
         next();

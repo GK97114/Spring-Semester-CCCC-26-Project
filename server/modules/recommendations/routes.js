@@ -1,9 +1,13 @@
 // Goal: Recommend meals based on user meal history and cuisine preferences
 
 import express from "express";
-import pool from "../../db.js";
 import { requireUser } from "../../shared/middleware/auth.js";
 import { CUISINES_MASTER_LIST } from "./cuisinesMasterList.js";
+import {
+    getMealHistoryForRecommendations,
+    getPopularCuisinesExcludingUser,
+    getPopularMealNamesOutsideCuisine,
+} from "../meals/index.js";
 
 const router = express.Router();
 
@@ -13,13 +17,7 @@ router.get("/", requireUser, async (req, res) => {
         const userId = req.userId;    // Get userId from request object (set by requireUser middleware)
 
         // Get Recent meals from last 7 to 14 days
-        const result = await pool.query(
-            `SELECT meal_name, cuisine FROM meals
-            WHERE user_id = $1
-            AND eaten_on >= CURRENT_DATE - INTERVAL '14 days'`,
-            [userId]
-        );
-        const recentMeals = result.rows;
+        const recentMeals = await getMealHistoryForRecommendations(userId);
 
         // Handle edge cases and default to popular cuisines for less than 7 days of meals
         const uniqueCuisines = new Set(recentMeals.map(meal => meal.cuisine));
@@ -27,17 +25,10 @@ router.get("/", requireUser, async (req, res) => {
 
         // Recommend the most popular cuisines from the table if user has less than 5 meals
         if (notEnoughMeals) {
-            const popularResult = await pool.query(
-                `SELECT cuisine, COUNT(*) as count FROM meals
-                WHERE user_id != $1
-                GROUP BY cuisine
-                ORDER BY count DESC
-                LIMIT 3`,
-                [userId]
-            );
+            const popularCuisines = await getPopularCuisinesExcludingUser(userId);
 
             // If no other users exist, fall back to master list
-            if (popularResult.rows.length === 0) {
+            if (popularCuisines.length === 0) {
                 const { CUISINES_MASTER_LIST } = await import("./cuisinesMasterList.js");
                 const fallback = Object.values(CUISINES_MASTER_LIST).slice(0, 3);
                 return res.json({
@@ -49,7 +40,7 @@ router.get("/", requireUser, async (req, res) => {
             }
 
             return res.json({
-                recommendations: popularResult.rows.map(row => ({
+                recommendations: popularCuisines.map(row => ({
                     cuisine: row.cuisine,
                     reason: "Trending with other users!"
                 }))
@@ -59,15 +50,8 @@ router.get("/", requireUser, async (req, res) => {
         // Recommend popular meals that do not include the user's current same cuisine if all meals are the same cuisine
         if (uniqueCuisines.size === 1) {
             const userCuisine = recentMeals[0].cuisine;
-            const popularResult = await pool.query(
-                `SELECT meal_name FROM meals
-                WHERE cuisine != $1
-                GROUP BY meal_name
-                ORDER BY COUNT(*) DESC
-                LIMIT 3`
-                , [userCuisine]
-            );
-            return res.json({ recommendations: popularResult.rows.map(row => row.meal_name) });
+            const popularMealNames = await getPopularMealNamesOutsideCuisine(userCuisine);
+            return res.json({ recommendations: popularMealNames.map(row => row.meal_name) });
         };
 
         // count cuisine types

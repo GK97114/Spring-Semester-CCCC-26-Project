@@ -195,7 +195,7 @@ What's For Dinner? - Spring 2026 Project/
 ### Phase 10: Enforce Module Boundaries
 - [x] Move meal CRUD SQL into a Meals-module repository
 - [x] Keep meal routes focused on HTTP handling; put use-case coordination in the Meals module.
-- [ ] Give Recommendations a narrow, in-process interface for the meal-history and popularity data it needs, rather than letting it query the meals table directly.
+- [x] Give Recommendations a narrow, in-process interface for the meal-history and popularity data it needs, rather than letting it query the meals table directly.
 - [ ] Add focused tests and confirm existing API behavior is unchanged.
 - [ ] Keep one Express app, one database, and the same API endpoints
 
