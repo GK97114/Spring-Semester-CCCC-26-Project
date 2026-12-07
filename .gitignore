@@ -13,3 +13,4 @@ Thumbs.db
 
 # Render and deployment artifacts
 *.log
+/server/.data/
