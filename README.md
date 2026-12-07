@@ -2,27 +2,28 @@
 
 A meal tracking and cuisine recommendation app to help users decide what to eat by analyzing their recent meals and suggesting cuisines they haven't eaten recently.
 
-## Project File format
+## Project Structure
 
 ```
 What's For Dinner? - Spring 2026 Project/
+├── .github/
+│   └── workflows/
+│       └── ci-deploy.yml
+├── .gitignore
 ├── README.md
 ├── WhatsForDinnerPRD.md
 ├── render.yaml
-│
 ├── client/
 │   └── Whats4Dinner/
+│       ├── .gitignore
+│       ├── eslint.config.js
+│       ├── index.html
 │       ├── package.json
 │       ├── package-lock.json
-│       ├── index.html
 │       ├── vite.config.js
-│       ├── eslint.config.js
 │       ├── public/
+│       │   └── _redirects
 │       └── src/
-│           ├── main.jsx
-│           ├── App.jsx
-│           ├── App.css
-│           ├── index.css
 │           ├── components/
 │           │   ├── MealForm.jsx
 │           │   ├── MealList.jsx
@@ -30,6 +31,7 @@ What's For Dinner? - Spring 2026 Project/
 │           ├── services/
 │           │   └── api.js
 │           ├── tests/
+│           │   ├── api.test.js
 │           │   ├── formatDate.test.js
 │           │   ├── getToday.test.js
 │           │   ├── MealForm.test.jsx
@@ -39,43 +41,59 @@ What's For Dinner? - Spring 2026 Project/
 │           ├── utils/
 │           │   ├── formatDate.js
 │           │   └── getToday.js
-│           └── assets/
-│
+│           ├── App.css
+│           ├── App.jsx
+│           ├── index.css
+│           └── main.jsx
 └── server/
-    ├── package.json
-    ├── package-lock.json
-    ├── index.js
+    ├── .gitignore
     ├── app.js
     ├── db.js
+    ├── eslint.config.js
+    ├── index.js
+    ├── package.json
+    ├── package-lock.json
+    ├── migrations/
+    │   └── init.sql
     ├── modules/
     │   ├── identity/
-    │   │   └── routes.js
-    │   ├── meals/
+    │   │   ├── repository.js
     │   │   ├── routes.js
+    │   │   └── service.js
+    │   ├── meals/
+    │   │   ├── index.js
+    │   │   ├── repository.js
+    │   │   ├── routes.js
+    │   │   ├── service.js
     │   │   └── validMealsInput.js
     │   └── recommendations/
+    │       ├── cuisinesMasterList.js
+    │       ├── read-model.js
     │       ├── routes.js
-    │       └── cuisinesMasterList.js
+    │       ├── service.js
+    │       ├── snapshot-store.js
+    │       └── stores/
+    │           ├── file-store.js
+    │           └── memory-store.js
+    ├── scripts/
+    │   └── init-db.js
     ├── shared/
     │   └── middleware/
     │       └── auth.js
-    ├── tests/
-    │   ├── unit/
-    │   │   ├── identity.service.test.js
-    │   │   ├── meals.repository.test.js
-    │   │   ├── recommendations.read-model.test.js
-    │   │   └── recommendations.service.test.js
-    │   └── integration/
-    │       ├── api/
-    │       │   ├── identity.routes.test.js
-    │       │   ├── meals.routes.test.js
-    │       │   └── recommendations.routes.test.js
-    │       └── storage/
-    │           └── recommendation-snapshot-store.test.js
-    ├── scripts/
-    │   └── init-db.js
-    └── migrations/
-        └── init.sql
+    └── tests/
+        ├── unit/
+        │   ├── identity.service.test.js
+        │   ├── meals.repository.test.js
+        │   ├── meals.service.test.js
+        │   ├── recommendations.read-model.test.js
+        │   └── recommendations.service.test.js
+        └── integration/
+            ├── api/
+            │   ├── identity.routes.test.js
+            │   ├── meals.routes.test.js
+            │   └── recommendations.routes.test.js
+            └── storage/
+                └── recommendation-snapshot-store.test.js
 ```
 
 ## Project Status
@@ -238,8 +256,8 @@ What's For Dinner? - Spring 2026 Project/
 - [x] Choose and apply one 14-day boundary rule to meal history and recommendation queries; test the boundary.
 - [x] Align the backend's missing-date default with the frontend's local-date behavior and document the chosen date semantics.
 - [x] Resolve whether the single-cuisine recommendation path should recommend meals or cuisines; standardize its response shape and intended user-exclusion behavior across the API, UI, and tests.
-- [ ] Remove the unused `mealIds` argument from the frontend recommendation API helper and update its documentation.
-- [ ] Refresh this README's project tree, development-port details, and test commands to match the current repository and scripts.
+- [x] Remove the unused `mealIds` argument from the frontend recommendation API helper and update its documentation.
+- [x] Refresh this README's project tree, development-port details, and test commands to match the current repository and scripts.
 - [x] Verify recommendation and meal API behavior with focused backend and frontend tests.
 
 ### Phase 15: In-Process Events and Recommendation Cache — *~2–3 hours*
@@ -288,15 +306,17 @@ What's For Dinner? - Spring 2026 Project/
 cd server
 npm install
 npm run init-db  # Initialize database schema
-npm run dev      # Start dev server on port 5000
+npm run dev      # Start dev server on PORT, or 5000 by default
 ```
 
 ### Frontend Setup
 ```bash
 cd client/Whats4Dinner
 npm install
-npm run dev      # Start dev server on port 3000
+npm run dev      # Start Vite on port 5173 by default
 ```
+
+Vite uses the next available port if 5173 is occupied. The frontend API URL defaults to `http://localhost:5000/api`; set `VITE_API_URL` to override it. The backend's default CORS origin is `http://localhost:5173`; set `ALLOWED_ORIGIN` if the frontend uses a different origin.
 
 ### Database
 - **Type**: PostgreSQL (hosted on Supabase)
@@ -366,21 +386,23 @@ npm run dev      # Start dev server on port 3000
 ### Backend Tests
 ```bash
 cd server
-npm test          # Run once
-npm run test:watch  # Watch mode during development
+npm test       # Run the Vitest suite once
+npm run lint   # Run ESLint
 ```
 
 ### Frontend Tests
 ```bash
 cd client/Whats4Dinner
-npm test          # Run once
+npm test            # Run the Vitest suite once
 npm run test:watch  # Watch mode during development
+npm run lint        # Run ESLint
+npm run build       # Verify the production build
 ```
 
 ### What's tested
-- **Backend**: All API routes (meals, users, recommendations) with mocked database
-- **Frontend**: All components (MealForm, MealList, RecommendDisplay) with mocked API
-- No servers or database connection required to run tests
+- **Backend**: Unit tests for module services, repositories, and recommendation read models; API integration tests with a mocked database; snapshot storage tests using temporary files.
+- **Frontend**: Component behavior and API requests, including date/time-zone handling.
+- Tests do not require a live API server or database connection.
 
 ### Backend Test Organization
 - `server/tests/unit/` contains service, repository, and read-model tests with dependencies mocked.

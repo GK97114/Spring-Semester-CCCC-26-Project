@@ -98,11 +98,10 @@ export async function updateMeal(mealId, mealData) {
 }
 
 /**
- * Fetches recommended meals based on a list of meal IDs.
- * @param {string[]} mealIds is an array of meal IDs for which to fetch recommendations
- * @returns the list of recommended meals if successful
+ * Fetches cuisine recommendations based on the user's meal history.
+ * @returns the cuisine recommendations if successful
  * @throws an error if the request fails.
  */
-export async function getRecommendations(mealIds) {
+export async function getRecommendations() {
     return request("/recommendations");
 }
