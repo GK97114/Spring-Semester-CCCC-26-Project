@@ -71,6 +71,7 @@ What's For Dinner? - Spring 2026 Project/
     │       ├── cache.js
     │       ├── cuisinesMasterList.js
     │       ├── event-consumers.js
+    │       ├── explainer.js
     │       ├── read-model.js
     │       ├── routes.js
     │       ├── service.js
@@ -83,18 +84,24 @@ What's For Dinner? - Spring 2026 Project/
     ├── shared/
     │   ├── events/
     │   │   └── domain-event-bus.js
-    │   └── middleware/
-    │       └── auth.js
+    │   ├── middleware/
+    │   │   └── auth.js
+    │   └── resilience/
+    │   │   ├── circuit-breaker.js
+    │   │   └── retry.js
     └── tests/
         ├── unit/
+        │   ├── circuit-breaker.test.js
         │   ├── domain-event-bus.test.js
         │   ├── identity.service.test.js
         │   ├── meals.activity-log.test.js
         │   ├── meals.repository.test.js
         │   ├── meals.service.test.js
         │   ├── recommendations.cache.test.js
+        │   ├── recommendations.explainer.test.js
         │   ├── recommendations.read-model.test.js
-        │   └── recommendations.service.test.js
+        │   ├── recommendations.service.test.js
+        │   └── retry.test.js
         └── integration/
             ├── api/
             │   ├── identity.routes.test.js
@@ -277,11 +284,13 @@ What's For Dinner? - Spring 2026 Project/
 
 **Scope note:** The event bus and 30-second per-user recommendation cache live only in this Node.js process. Events are not durable or shared across instances; the bounded activity log is diagnostic and resets when the process restarts.
 
-### Phase 16: Resilience and Recommendation Explainer — *~2–3 hours*
-- [ ] Add dependency-free retry/backoff and circuit-breaker helpers using Node built-ins.
-- [ ] Add a recommendation explainer adapter with deterministic explanations as the default and bounded, timed `fetch` calls only when explicitly configured.
-- [ ] Keep the deterministic fallback available for missing credentials, timeouts, breaker-open states, and provider failures.
-- [ ] Test retries, timeout and breaker behavior, and fallback with mocked `fetch` and fake timers; do not claim a live model integration unless one is actually configured and tested.
+### Phase 16: Resilience and Recommendation Explainer — ✅ COMPLETE
+- [x] Add dependency-free retry/backoff and circuit-breaker helpers using Node built-ins.
+- [x] Add a recommendation explainer adapter with deterministic explanations as the default and bounded, timed `fetch` calls only when explicitly configured.
+- [x] Keep the deterministic fallback available for missing credentials, timeouts, breaker-open states, and provider failures.
+- [x] Test retries, timeout and breaker behavior, and fallback with mocked `fetch` and fake timers; do not claim a live model integration unless one is actually configured and tested.
+
+**Scope note:** The explainer is disabled unless both `RECOMMENDATION_EXPLAINER_URL` and `RECOMMENDATION_EXPLAINER_API_KEY` are set. When enabled, it sends only the selected cuisine names and expects `{"explanations":[{"cuisine":"...","reason":"..."}]}`; it cannot change cuisine selections. Requests use HTTPS (HTTP is allowed for localhost development), a 2-second per-attempt timeout, at most one retry, and a per-process breaker that opens after three failed calls for 30 seconds. No external provider is configured by default.
 
 ### Phase 17: Report Evidence and Submission Preparation — *~2–3 hours*
 - [ ] Map report claims to implemented code and tests; label planned or unimplemented work honestly.
@@ -307,7 +316,7 @@ What's For Dinner? - Spring 2026 Project/
 ## Setup Instructions
 
 ### Prerequisites
-- Node.js 16+
+- Node.js 20.19+ or 22.12+ (the current development runtime is 22.14)
 - Supabase account with PostgreSQL instance
 - Environment variable: `DATABASE_URL`
 
@@ -410,7 +419,7 @@ npm run build       # Verify the production build
 ```
 
 ### What's tested
-- **Backend**: Unit tests for module services, repositories, recommendation read models, event consumers, and cache behavior; API integration tests with a mocked database; snapshot storage tests using temporary files.
+- **Backend**: Unit tests for module services, repositories, recommendation read models, event consumers, cache behavior, retries, circuit-breaker states, and explainer fallbacks; API integration tests with a mocked database; snapshot storage tests using temporary files.
 - **Frontend**: Component behavior and API requests, including date/time-zone handling.
 - Tests do not require a live API server or database connection.
 

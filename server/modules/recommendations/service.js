@@ -1,6 +1,7 @@
 import { CUISINES_MASTER_LIST } from "./cuisinesMasterList.js";
 import { getRecommendationReadModel } from "./read-model.js";
 import { recommendationCache } from "./cache.js";
+import { explainRecommendations as explainRecommendationReasons } from "./explainer.js";
 
 /**
  * Generate recommendations for a user from the Recommendations read model.
@@ -13,7 +14,8 @@ export async function getRecommendations(userId) {
         return cachedRecommendations;
     }
 
-    const recommendations = await generateRecommendations(userId);
+    const generatedRecommendations = await generateRecommendations(userId);
+    const recommendations = await explainRecommendationReasons(generatedRecommendations);
     recommendationCache.set(userId, recommendations);
     return recommendations;
 }

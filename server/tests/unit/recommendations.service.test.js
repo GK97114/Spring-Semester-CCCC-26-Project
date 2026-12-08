@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../modules/recommendations/read-model.js", () => ({
     getRecommendationReadModel: vi.fn(),
@@ -11,6 +11,12 @@ import { recommendationCache } from "../../modules/recommendations/cache.js";
 beforeEach(() => {
     vi.clearAllMocks();
     recommendationCache.clear();
+    vi.stubEnv("RECOMMENDATION_EXPLAINER_URL", "");
+    vi.stubEnv("RECOMMENDATION_EXPLAINER_API_KEY", "");
+});
+
+afterEach(() => {
+    vi.unstubAllEnvs();
 });
 
 describe("recommendations service", () => {
