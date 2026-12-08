@@ -36,4 +36,21 @@ describe("meal activity log consumer", () => {
             activityLog.dispose();
         }
     });
+
+    it("does not duplicate an outbox event that is replayed", () => {
+        const activityLog = createMealActivityLog();
+        const replayedEvent = {
+            userId: "user-1",
+            mealId: "meal-1",
+            eventId: "event-1",
+        };
+        try {
+            publishDomainEvent(DOMAIN_EVENTS.MEAL_CREATED, replayedEvent);
+            publishDomainEvent(DOMAIN_EVENTS.MEAL_CREATED, replayedEvent);
+
+            expect(activityLog.getRecentActivity("user-1")).toHaveLength(1);
+        } finally {
+            activityLog.dispose();
+        }
+    });
 });

@@ -20,12 +20,6 @@ import {
     deleteMeal,
     updateMeal,
 } from "../../modules/meals/service.js";
-import {
-    DOMAIN_EVENTS,
-    subscribeToDomainEvent,
-} from "../../shared/events/domain-event-bus.js";
-
-const eventUnsubscribers = [];
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -33,14 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.useRealTimers();
-    eventUnsubscribers.splice(0).forEach(unsubscribe => unsubscribe());
 });
-
-function listenFor(eventName) {
-    const listener = vi.fn();
-    eventUnsubscribers.push(subscribeToDomainEvent(eventName, listener));
-    return listener;
-}
 
 describe("meal date defaults", () => {
     it("uses the current date in the supplied client time zone", async () => {
@@ -86,38 +73,7 @@ describe("meal date defaults", () => {
         expect(insertMeal).not.toHaveBeenCalled();
     });
 
-    it("publishes a meal-created event after the database write succeeds", async () => {
-        const listener = listenFor(DOMAIN_EVENTS.MEAL_CREATED);
-
-        await createMeal("user-1", {
-            mealName: "Tacos",
-            cuisine: "Mexican",
-        });
-
-        expect(listener).toHaveBeenCalledWith({
-            userId: "user-1",
-            mealId: insertMeal.mock.calls[0][0].id,
-        });
-    });
-
-    it("does not publish a meal-created event when the database write fails", async () => {
-        const listener = listenFor(DOMAIN_EVENTS.MEAL_CREATED);
-        const databaseError = new Error("Insert failed");
-        insertMeal.mockRejectedValue(databaseError);
-
-        await expect(
-            createMeal("user-1", {
-                mealName: "Tacos",
-                cuisine: "Mexican",
-            })
-        ).rejects.toBe(databaseError);
-
-        expect(listener).not.toHaveBeenCalled();
-    });
-
-    it("publishes update and delete events only when a meal was changed", async () => {
-        const updateListener = listenFor(DOMAIN_EVENTS.MEAL_UPDATED);
-        const deleteListener = listenFor(DOMAIN_EVENTS.MEAL_DELETED);
+    it("returns update and delete results from the repository", async () => {
         updateMealForUser.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
         deleteMealForUser.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
 
@@ -136,15 +92,7 @@ describe("meal date defaults", () => {
         await expect(deleteMeal("user-1", "meal-2")).resolves.toBe(true);
         await expect(deleteMeal("user-1", "missing-meal")).resolves.toBe(false);
 
-        expect(updateListener).toHaveBeenCalledTimes(1);
-        expect(updateListener).toHaveBeenCalledWith({
-            userId: "user-1",
-            mealId: "meal-1",
-        });
-        expect(deleteListener).toHaveBeenCalledTimes(1);
-        expect(deleteListener).toHaveBeenCalledWith({
-            userId: "user-1",
-            mealId: "meal-2",
-        });
+        expect(updateMealForUser).toHaveBeenCalledTimes(2);
+        expect(deleteMealForUser).toHaveBeenCalledTimes(2);
     });
 });

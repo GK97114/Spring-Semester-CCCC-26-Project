@@ -12,16 +12,27 @@ const mealMutationEvents = [
 
 export function createMealActivityLog() {
     const entries = [];
+    const seenEventIds = new Set();
     const unsubscribeFunctions = mealMutationEvents.map(eventName =>
-        subscribeToDomainEvent(eventName, ({ userId, mealId }) => {
+        subscribeToDomainEvent(eventName, ({ userId, mealId, eventId }) => {
+            if (eventId && seenEventIds.has(eventId)) {
+                return;
+            }
+            if (eventId) {
+                seenEventIds.add(eventId);
+            }
             entries.unshift({
                 eventName,
                 userId,
                 mealId,
+                eventId,
                 occurredAt: new Date().toISOString(),
             });
             entries.length = Math.min(entries.length, MAX_ACTIVITY_ENTRIES);
-        })
+            if (seenEventIds.size > MAX_ACTIVITY_ENTRIES * 10) {
+                seenEventIds.delete(seenEventIds.values().next().value);
+            }
+        }, { consumerName: "meal-activity-log" })
     );
 
     return {

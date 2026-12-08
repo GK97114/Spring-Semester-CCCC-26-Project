@@ -14,6 +14,8 @@ What's For Dinner? - Spring 2026 Project/
 ├── WhatsForDinnerPRD.md
 ├── render.yaml
 ├── docs/
+│   ├── SDEV4310_COPILOT_PLAN.md
+│   ├── actionsetps.md
 │   └── projectplan.md
 ├── client/
 │   └── Whats4Dinner/
@@ -56,7 +58,8 @@ What's For Dinner? - Spring 2026 Project/
     ├── package.json
     ├── package-lock.json
     ├── migrations/
-    │   └── init.sql
+    │   ├── init.sql
+    │   └── phase18-outbox.sql
     ├── modules/
     │   ├── identity/
     │   │   ├── repository.js
@@ -82,10 +85,16 @@ What's For Dinner? - Spring 2026 Project/
     │           ├── file-store.js
     │           └── memory-store.js
     ├── scripts/
-    │   └── init-db.js
+    │   ├── init-db.js
+    │   ├── migrate-phase18.js
+    │   └── replay-outbox-event.js
     ├── shared/
+    │   ├── database/
+    │   │   └── with-transaction.js
     │   ├── events/
-    │   │   └── domain-event-bus.js
+    │   │   ├── domain-event-bus.js
+    │   │   ├── outbox-poller.js
+    │   │   └── outbox-repository.js
     │   ├── middleware/
     │   │   └── auth.js
     │   └── resilience/
@@ -95,6 +104,7 @@ What's For Dinner? - Spring 2026 Project/
         ├── unit/
         │   ├── circuit-breaker.test.js
         │   ├── domain-event-bus.test.js
+        │   ├── outbox-poller.test.js
         │   ├── identity.service.test.js
         │   ├── meals.activity-log.test.js
         │   ├── meals.repository.test.js
@@ -168,15 +178,16 @@ flowchart LR
 flowchart LR
     subgraph Process["One backend process"]
         MealRoute["Meals route"] --> MealService["Meals service"] --> MealRepository["Meals repository"]
-        MealRepository --> Database[("PostgreSQL")]
-        MealService -. "publishes only after a successful write" .-> EventBus["node:events domain bus"]
-        EventBus --> Invalidation["Recommendations cache invalidator"]
+        MealRepository -->|"one transaction"| Database[("Supabase PostgreSQL")]
+        OutboxPoller["Outbox poller"] --> Consumers["Named domain-event consumers"]
+        Consumers --> Invalidation["Recommendations cache invalidator"]
         Invalidation --> Cache["Per-user recommendation cache"]
-        EventBus --> ActivityLog["Bounded in-memory activity log"]
+        Consumers --> ActivityLog["Bounded in-memory activity log"]
     end
+    Database -->|"pending outbox rows"| OutboxPoller
 ```
 
-Events, the recommendation cache, and the activity log are process-local. They are not durable and do not coordinate across multiple backend instances.
+Meal changes and their outbox rows commit atomically in PostgreSQL. The poller dispatches pending rows to named consumers and records completion per consumer. The cache and activity log are still process-local: the outbox does not make their state durable or synchronize cache invalidation between backend instances.
 
 ## Setup Instructions
 
@@ -206,6 +217,9 @@ Vite uses the next available port if 5173 is occupied. The frontend API URL defa
 - **Type**: PostgreSQL (hosted on Supabase)
 - **Connection**: Session pooler
 - **Tables**: users, meals, restaurants, favorite_restaurants
+- **Outbox tables**: `outbox_events` and `processed_events`
+
+For a fresh database, `npm run init-db` applies the base schema and Phase 18 outbox schema. For an existing Supabase database, run `npm run migrate:phase18` from `server/` with `DATABASE_URL` configured before deploying the outbox-enabled backend. The migration is not automatically run by the Render start command. To requeue one event for replay, run `npm run replay:outbox -- <outbox-event-uuid>` from `server/`.
 
 ---
 
@@ -233,7 +247,10 @@ Vite uses the next available port if 5173 is occupied. The frontend API URL defa
 - Identity is an anonymous UUID cookie, not an account or authentication system.
 - Recommendation snapshots may be served stale for up to 24 hours, but a persistent Render disk and a proactive refresh/rebuild strategy remain unfinished.
 - The optional explainer is not a live AI integration. The checked-in configuration does not enable a provider; live calls require explicit runtime configuration.
-- Domain events, cache invalidation, the 30-second recommendation cache, and the activity log are process-local. There is no message broker, API gateway, or cross-instance coordination.
+- Meal mutation events use a PostgreSQL transactional outbox with at-least-once dispatch, per-consumer processing records, row-lock claiming, and manual replay. The poller uses the existing Supabase pool; no broker or separate service is added.
+- Recommendation cache and activity-log state remain process-local. Outbox delivery does not make those consumer effects durable or coordinate cache invalidation across backend instances.
+- Outbox rows and processed-event records are retained; an automated retention/cleanup policy is not implemented.
+- There is no API gateway or cross-instance cache coordination.
 - Restaurant geocoding and Google Maps integration are not implemented.
 
 ## Implementation Evidence
@@ -243,10 +260,11 @@ Vite uses the next available port if 5173 is occupied. The frontend API URL defa
 | Feature modules separate HTTP, use-case, and persistence responsibilities. | [Identity service](./server/modules/identity/service.js), [Meals service](./server/modules/meals/service.js), [Recommendations service](./server/modules/recommendations/service.js), and [API integration tests](./server/tests/integration/api/) |
 | Meal date defaults and 14-day history behavior are defined and tested. | [Meals repository](./server/modules/meals/repository.js), [Meals service](./server/modules/meals/service.js), [repository tests](./server/tests/unit/meals.repository.test.js), [date-default tests](./server/tests/unit/meals.service.test.js), and [frontend date tests](./client/Whats4Dinner/src/tests/) |
 | Recommendation responses and cuisine selection are consistent across backend and UI. | [Recommendations service](./server/modules/recommendations/service.js), [recommendation UI](./client/Whats4Dinner/src/components/RecommendDisplay.jsx), and [recommendation route tests](./server/tests/integration/api/recommendations.routes.test.js) |
-| Successful meal writes publish events that invalidate only the affected user's recommendation cache. | [Domain event bus](./server/shared/events/domain-event-bus.js), [cache consumer](./server/modules/recommendations/event-consumers.js), [cache](./server/modules/recommendations/cache.js), and [event/cache tests](./server/tests/unit/) |
+| Meal mutations and event records commit atomically; pending events are delivered and can be replayed. | [Transaction helper](./server/shared/database/with-transaction.js), [outbox repository](./server/shared/events/outbox-repository.js), [poller](./server/shared/events/outbox-poller.js), [migration](./server/migrations/phase18-outbox.sql), and [outbox tests](./server/tests/unit/outbox-poller.test.js) |
+| Successful meal writes invalidate only the affected user's recommendation cache after outbox dispatch. | [Domain event bus](./server/shared/events/domain-event-bus.js), [cache consumer](./server/modules/recommendations/event-consumers.js), [cache](./server/modules/recommendations/cache.js), and [event/cache tests](./server/tests/unit/) |
 | Optional provider failures preserve deterministic explanations. | [Retry helper](./server/shared/resilience/retry.js), [circuit breaker](./server/shared/resilience/circuit-breaker.js), [explainer adapter](./server/modules/recommendations/explainer.js), and [resilience tests](./server/tests/unit/) |
 
-This evidence describes code and tests in the repository; it does not claim a live AI provider, durable event delivery, or multi-instance coordination.
+This evidence describes code and tests in the repository. It does not claim a live AI provider, durable in-memory consumer state, or multi-instance cache coordination. The Phase 18 migration must be applied to the configured Supabase database before deploying this version.
 
 ---
 
@@ -275,7 +293,7 @@ npm run build       # Verify the production build
 ```
 
 ### What's tested
-- **Backend**: Unit tests for module services, repositories, recommendation read models, event consumers, cache behavior, retries, circuit-breaker states, and explainer fallbacks; API integration tests with a mocked database; snapshot storage tests using temporary files.
+- **Backend**: Unit tests for module services, repositories, recommendation read models, event consumers, cache behavior, outbox transaction/poll/replay behavior, retries, circuit-breaker states, and explainer fallbacks; API integration tests with a mocked database; snapshot storage tests using temporary files.
 - **Frontend**: Component behavior and API requests, including date/time-zone handling.
 - Tests do not require a live API server or database connection.
 

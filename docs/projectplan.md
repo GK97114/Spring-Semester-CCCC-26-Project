@@ -166,10 +166,10 @@ This file holds the implementation roadmap and its completion status. For the pr
 
 ### Phase 15: In-Process Events and Recommendation Cache — ✅ COMPLETE
 - [x] Add a small domain event bus using Node's built-in `node:events` and define event names and payload shapes.
-- [x] Publish meal-created, meal-updated, and meal-deleted events from the Meals module only after successful database writes.
+- [x] Persist meal-created, meal-updated, and meal-deleted event records only with successful meal writes; Phase 18 now dispatches those records to the in-process consumers.
 - [x] Add a per-user in-memory recommendation cache with a short TTL and invalidate it through a real event consumer.
 - [x] Add a second event consumer with a visible, tested effect, such as a small cuisine-count projection or activity log.
-- [x] Test event publication, consumer effects, cache hit/miss/expiry, and invalidation; document that in-process events are not durable or shared across instances.
+- [x] Test event contracts, consumer effects, cache hit/miss/expiry, and invalidation; document that consumer state remains process-local and is not shared across instances.
 
 ### Phase 16: Resilience and Recommendation Explainer — ✅ COMPLETE
 - [x] Add dependency-free retry/backoff and circuit-breaker helpers using Node built-ins.
@@ -184,12 +184,17 @@ This file holds the implementation roadmap and its completion status. For the pr
 - [ ] Check the handout's submission requirements, including repository visibility, one final document, embedded diagrams, and consistency with the commit history.
 - [x] Leave the AI-use disclosure and retrospective for the student to write in their own words.
 
-**Phase 17 note:** The report-evidence map and Mermaid diagrams are in the [README](../README.md). The assignment handout was not present in the repository when this checklist was reviewed, so its submission requirements remain unverified. The AI-use disclosure and retrospective are intentionally left for the student.
+**Phase 17 note:** The report-evidence map and Mermaid diagrams are in the [README](../README.md). The handout is now available in the repository and the GitHub repository's public visibility has been checked. The single final report, embedded diagrams, and consistency with the commit history/project board remain to be completed or verified. The AI-use disclosure and retrospective are intentionally left for the student.
 
-### Phase 18: Durable Event Delivery (Stretch) — *~3–5 hours*
-- [ ] Add a PostgreSQL outbox and processed-event tables only if durable event delivery is needed for the report.
-- [ ] Write outbox rows in the same transaction as meal mutations and add an in-process poller with idempotent consumers.
-- [ ] Test transaction behavior, duplicate delivery, idempotency, and replay; describe this as at-least-once delivery, not a message broker or stream.
+### Phase 18: Durable Event Delivery (Stretch) — *Implemented; Supabase migration pending*
+- [x] Add `outbox_events` and `processed_events` tables in `server/migrations/phase18-outbox.sql`.
+- [x] Write meal-created, meal-updated, and meal-deleted outbox rows in the same Postgres transaction as the meal mutation.
+- [x] Add an in-process poller that claims rows with `FOR UPDATE SKIP LOCKED`, dispatches to named consumers, and records each consumer in `processed_events`.
+- [x] Add an administrative replay command that clears consumer markers and requeues a selected event.
+- [x] Test transaction rollback, consumer failure/retry, duplicate prevention, and explicit replay; describe delivery as at-least-once, not a broker or stream.
+- [ ] Apply `npm run migrate:phase18` to the configured Supabase database before deploying this version; verify the migration against the target database.
+
+**Phase 18 note:** The poller uses the existing Supabase connection pool; it adds no broker or external service. At-least-once delivery can retry a handler, so consumers must be idempotent. Current cache and activity-log state is still process-local, and cross-instance cache coordination is not provided.
 
 ### Phase 19: Process-Scaling Demonstration (Stretch) — *~2–3 hours*
 - [ ] Extract recommendation scoring into a pure function with no database or network access and test it independently.

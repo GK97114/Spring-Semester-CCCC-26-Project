@@ -3,11 +3,18 @@ import request from "supertest";
 import app from "../../../app.js";
 
 // Mock the database pool so no real DB calls happen in tests
-vi.mock("../../../db.js", () => ({
-    default: {
-        query: vi.fn()
-    }
-}));
+vi.mock("../../../db.js", () => {
+    const query = vi.fn();
+    return {
+        default: {
+            query,
+            connect: vi.fn(async () => ({
+                query,
+                release: vi.fn(),
+            })),
+        },
+    };
+});
 
 // Mock auth middleware so we don't need a real cookie in every test
 vi.mock("../../../shared/middleware/auth.js", () => ({
@@ -183,7 +190,10 @@ describe("POST /api/meals", () => {
 describe("DELETE /api/meals/:id", () => {
 
     it("deletes a meal successfully", async () => {
-        pool.query.mockResolvedValueOnce({ rowCount: 1 });
+        pool.query.mockImplementation(async query => ({
+            rowCount: query.includes("DELETE FROM meals") ? 1 : 0,
+            rows: [],
+        }));
 
         const res = await request(app)
             .delete("/api/meals/meal-1")
@@ -194,7 +204,7 @@ describe("DELETE /api/meals/:id", () => {
     });
 
     it("returns 404 when meal does not exist", async () => {
-        pool.query.mockResolvedValueOnce({ rowCount: 0 });
+        pool.query.mockImplementation(async () => ({ rowCount: 0, rows: [] }));
 
         const res = await request(app)
             .delete("/api/meals/nonexistent-id")
@@ -223,7 +233,10 @@ describe("DELETE /api/meals/:id", () => {
 describe("PUT /api/meals/:id", () => {
 
     it("updates a meal successfully", async () => {
-        pool.query.mockResolvedValueOnce({ rowCount: 1 });
+        pool.query.mockImplementation(async query => ({
+            rowCount: query.includes("UPDATE meals") ? 1 : 0,
+            rows: [],
+        }));
 
         const res = await request(app)
             .put("/api/meals/meal-1")
@@ -235,7 +248,7 @@ describe("PUT /api/meals/:id", () => {
     });
 
     it("returns 404 when meal does not exist", async () => {
-        pool.query.mockResolvedValueOnce({ rowCount: 0 });
+        pool.query.mockImplementation(async () => ({ rowCount: 0, rows: [] }));
 
         const res = await request(app)
             .put("/api/meals/nonexistent-id")

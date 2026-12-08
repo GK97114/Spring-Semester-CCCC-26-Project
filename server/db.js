@@ -12,7 +12,10 @@ const pool = new Pool({
 
 // Test the connection
 pool.connect()
-    .then(() => console.log("Connected to PostgreSQL database"))
+    .then(client => {
+        console.log("Connected to PostgreSQL database");
+        client.release();
+    })
     .catch(err => console.error("Error connecting to PostgreSQL database", err));
 
 export default pool;

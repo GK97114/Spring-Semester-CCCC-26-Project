@@ -9,10 +9,6 @@ import {
     updateMealForUser,
 } from "./repository.js";
 import { validateMealInput } from "./validMealsInput.js";
-import {
-    DOMAIN_EVENTS,
-    publishDomainEvent,
-} from "../../shared/events/domain-event-bus.js";
 
 export function listRecentMeals(userId) {
     return getRecentMealsForUser(userId);
@@ -106,8 +102,6 @@ export async function createMeal(userId, { mealName, cuisine, eatenOn, timeZone 
         eatenOn: resolvedEatenOn,
     });
 
-    publishDomainEvent(DOMAIN_EVENTS.MEAL_CREATED, { userId, mealId: id });
-
     return {
         meal: {
             id,
@@ -126,9 +120,6 @@ export async function createMeal(userId, { mealName, cuisine, eatenOn, timeZone 
  */
 export async function deleteMeal(userId, id) {
     const rowCount = await deleteMealForUser({ id, userId });
-    if (rowCount > 0) {
-        publishDomainEvent(DOMAIN_EVENTS.MEAL_DELETED, { userId, mealId: id });
-    }
     return rowCount > 0;
 }
 
@@ -163,10 +154,6 @@ export async function updateMeal(
         rating: rating || null,
         eatenOn: eatenOn || null,
     });
-
-    if (rowCount > 0) {
-        publishDomainEvent(DOMAIN_EVENTS.MEAL_UPDATED, { userId, mealId: id });
-    }
 
     return { updated: rowCount > 0 };
 }

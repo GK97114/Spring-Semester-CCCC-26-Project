@@ -14,7 +14,7 @@ export function registerRecommendationCacheInvalidation() {
     const unsubscribeFunctions = mealMutationEvents.map(eventName =>
         subscribeToDomainEvent(eventName, ({ userId }) => {
             recommendationCache.invalidate(userId);
-        })
+        }, { consumerName: "recommendation-cache-invalidator" })
     );
 
     return () => unsubscribeFunctions.forEach(unsubscribe => unsubscribe());

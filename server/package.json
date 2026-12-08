@@ -8,7 +8,9 @@
     "start": "node index.js",
     "lint": "eslint .",
     "test": "vitest run",
-    "init-db": "node scripts/init-db.js"
+    "init-db": "node scripts/init-db.js",
+    "migrate:phase18": "node scripts/migrate-phase18.js",
+    "replay:outbox": "node scripts/replay-outbox-event.js"
   },
   "keywords": [],
   "author": "",

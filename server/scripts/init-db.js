@@ -1,16 +1,19 @@
 import pool from "../db.js";
-import fs from "fs";
+import { readFile } from "node:fs/promises";
 
-const initDb = async () => {
-    try {
-        const sql = fs.readFileSync("./migrations/init.sql", "utf-8");
-        await pool.query(sql);
-        console.log("Database initialized successfully");
-    } catch (err) {
-        console.error("Error initializing database", err);
-    } finally {
-        process.exit();
+const schemaFiles = [
+    new URL("../migrations/init.sql", import.meta.url),
+    new URL("../migrations/phase18-outbox.sql", import.meta.url),
+];
+
+try {
+    for (const schemaFile of schemaFiles) {
+        await pool.query(await readFile(schemaFile, "utf8"));
     }
-};
-
-initDb();
+    console.log("Database initialized successfully.");
+} catch (error) {
+    console.error("Error initializing database.", error);
+    process.exitCode = 1;
+} finally {
+    await pool.end();
+}

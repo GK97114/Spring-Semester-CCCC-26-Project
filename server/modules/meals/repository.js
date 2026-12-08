@@ -1,4 +1,7 @@
 import pool from "../../db.js";
+import { DOMAIN_EVENTS } from "../../shared/events/domain-event-bus.js";
+import { appendOutboxEvent } from "../../shared/events/outbox-repository.js";
+import { withTransaction } from "../../shared/database/with-transaction.js";
 
 const RECENT_MEAL_WINDOW_PREDICATE =
     "eaten_on > CURRENT_DATE - INTERVAL '14 days'";
@@ -85,11 +88,17 @@ export async function getPopularCuisinesOutsideUserCuisine(userId, cuisine) {
  * @param {string} eatenOn The date the meal was eaten.
  */
 export async function insertMeal({ id, userId, mealName, cuisine, eatenOn }) {
-    await pool.query(
-        `INSERT INTO meals (id, user_id, meal_name, cuisine, eaten_on)
-        VALUES ($1, $2, $3, $4, $5)`,
-        [id, userId, mealName, cuisine, eatenOn]
-    );
+    await withTransaction(pool, async client => {
+        await client.query(
+            `INSERT INTO meals (id, user_id, meal_name, cuisine, eaten_on)
+            VALUES ($1, $2, $3, $4, $5)`,
+            [id, userId, mealName, cuisine, eatenOn]
+        );
+        await appendOutboxEvent(client, DOMAIN_EVENTS.MEAL_CREATED, {
+            userId,
+            mealId: id,
+        });
+    });
 }
 
 /**
@@ -99,13 +108,22 @@ export async function insertMeal({ id, userId, mealName, cuisine, eatenOn }) {
  * @returns {Promise<number>} The number of rows deleted.
  */
 export async function deleteMealForUser({ id, userId }) {
-    const result = await pool.query(
-        `DELETE FROM meals
-        WHERE id = $1 AND user_id = $2`,
-        [id, userId]
-    );
+    return withTransaction(pool, async client => {
+        const result = await client.query(
+            `DELETE FROM meals
+            WHERE id = $1 AND user_id = $2`,
+            [id, userId]
+        );
 
-    return result.rowCount;
+        if (result.rowCount > 0) {
+            await appendOutboxEvent(client, DOMAIN_EVENTS.MEAL_DELETED, {
+                userId,
+                mealId: id,
+            });
+        }
+
+        return result.rowCount;
+    });
 }
 
 /**
@@ -128,16 +146,25 @@ export async function updateMealForUser({
     rating,
     eatenOn,
 }) {
-    const result = await pool.query(
-        `UPDATE meals
-        SET location = $1,
-        meal_name = $2,
-        cuisine = $3,
-        rating = $4,
-        eaten_on = $5
-        WHERE id = $6 AND user_id = $7`,
-        [location, mealName, cuisine, rating, eatenOn, id, userId]
-    );
+    return withTransaction(pool, async client => {
+        const result = await client.query(
+            `UPDATE meals
+            SET location = $1,
+            meal_name = $2,
+            cuisine = $3,
+            rating = $4,
+            eaten_on = $5
+            WHERE id = $6 AND user_id = $7`,
+            [location, mealName, cuisine, rating, eatenOn, id, userId]
+        );
 
-    return result.rowCount;
+        if (result.rowCount > 0) {
+            await appendOutboxEvent(client, DOMAIN_EVENTS.MEAL_UPDATED, {
+                userId,
+                mealId: id,
+            });
+        }
+
+        return result.rowCount;
+    });
 }
